@@ -9,8 +9,8 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
@@ -18,3 +18,5 @@ jobs:
         run: pytest -q
       - name: campanha de cenarios
         run: python scripts/run_scenarios.py
+      - name: de onde vem o ganho e onde a garantia falha
+        run: python scripts/robustez_modelo.py

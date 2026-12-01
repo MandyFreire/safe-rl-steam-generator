@@ -1,15 +1,23 @@
-# AEGIS-SG — IA no controle, engenharia na segurança
+# AEGIS-SG: IA no controle, engenharia na segurança
 
-**Um agente de IA controla o nível de um gerador de vapor. Uma camada
-determinística garante que ele nunca chegue perto de desligar a planta.**
+**Um controlador não verificado controla o nível de um gerador de vapor. Uma
+camada determinística vigia cada comando e devolve o controle a um controlador
+comprovado antes que a planta chegue perto do desligamento.**
 
-> **In English —** An RL/MPC agent controls steam-generator level on a
+> **Estado atual:** o controlador não verificado ainda é um *proxy* escrito à mão
+> que imita o modo de falha típico de uma política aprendida (veja
+> `aegis/controllers.py::MisguidedAgent`). O treino de um agente de RL de verdade,
+> com o governor no laço, é a próxima etapa. O ambiente para isso já existe
+> (`aegis/env.py`).
+
+> **In English:** A non-verified controller (today a hand-written proxy for a
+> learned policy; RL training is the next step) controls steam-generator level on a
 > non-minimum-phase plant, while a deterministic runtime-assurance layer
 > (safety envelope + short-horizon prediction + Simplex reversion) keeps it
 > away from the protection setpoints. The protection layer itself (RPS/ESFAS,
 > 2oo3 voting, latching) contains no AI and is validated by test, in the shape
 > of a safety-instrumented-function argument. The question is not whether AI
-> can be SIL-rated — it is *where AI may sit* so the plant gets better without
+> can be SIL-rated; it is *where AI may sit* so the plant gets better without
 > the safety case getting worse.
 
 Projeto de conceito na fronteira entre controle avançado, aprendizado de
@@ -19,9 +27,9 @@ máquina e segurança funcional (IEC 61508 / IEC 61511 / ISO-IEC TR 5469).
 
 ## A pergunta
 
-Aprendizado por reforço já bate controladores clássicos em desempenho.
-Mas nenhuma autoridade certificadora vai aceitar uma rede neural dentro de
-uma função instrumentada de segurança — e está certa: não se demonstra
+Aprendizado por reforço pode superar controladores clássicos em desempenho em
+vários problemas de controle. Mas nenhuma autoridade certificadora vai aceitar uma rede neural dentro de
+uma função instrumentada de segurança, e está certa: não se demonstra
 capacidade sistemática de um objeto cujo comportamento fora da
 distribuição de treino é, por construção, desconhecido.
 
@@ -39,21 +47,21 @@ Três camadas, com independência entre elas:
                               │
    ┌──────────────────────────▼──────────────────────────┐
    │  CAMADA 1 · CONTROLE            (não relacionada à segurança)
-   │  agente de RL / MPC — otimiza desempenho             │
+   │  agente de RL / MPC · otimiza desempenho             │
    └──────────────────────────┬──────────────────────────┘
                               │ ação candidata
    ┌──────────────────────────▼──────────────────────────┐
    │  CAMADA 2 · GARANTIA EM TEMPO DE EXECUÇÃO           │
    │  envelope + previsão de 45 s + reversão (Simplex)   │
-   │  determinística · sem IA · testável exaustivamente  │
+   │  determinística · sem IA · simples de testar        │
    └──────────────────────────┬──────────────────────────┘
                               │ ação aplicada
    ┌──────────────────────────▼──────────────────────────┐
-   │  PLANTA — gerador de vapor (fase não-mínima)         │
+   │  PLANTA · gerador de vapor (fase não-mínima)         │
    └──────────────────────────┬──────────────────────────┘
                               │ 3 transmissores redundantes
    ┌──────────────────────────▼──────────────────────────┐
-   │  CAMADA 3 · PROTEÇÃO — RPS / ESFAS                  │
+   │  CAMADA 3 · PROTEÇÃO · RPS / ESFAS                  │
    │  bistáveis + votação 2oo3 + latch · NUNCA contém IA │
    └─────────────────────────────────────────────────────┘
 ```
@@ -73,7 +81,7 @@ precise agir. As duas coisas que este projeto insiste em separar:
 
 Nível *narrow-range* de um gerador de vapor, com **shrink & swell**: abrir a
 válvula de água de alimentação faz o nível **cair** antes de subir. A planta
-é de fase não-mínima — zero em `s = +1/6 s⁻¹` — e é justamente por isso
+é de fase não-mínima (zero em `s = +1/6 s⁻¹`), e é justamente por isso
 que ela é interessante:
 
 - quebra sintonia por tentativa e erro;
@@ -93,32 +101,61 @@ Rejeição de carga severa (100 % → 45 % em 25 s):
 | desvio máximo [%] | 14,4 | 55,4 | **8,4** |
 | margem mínima ao trip [%] | 15,6 | −25,4 | **21,6** |
 | trips | 0 | **1** | **0** |
-| tempo sob o agente [%] | — | 100 | 95 |
+| tempo sob o agente [%] | n/a | 100 | 95 |
 
 Em carga normal, o agente e o controlador aprovado são **numericamente
 idênticos** (IAE 824,97 nos dois). É esse o ponto: a política passa em
 qualquer teste de aceitação e falha exatamente onde ninguém testou.
 
-Com a camada de garantia, ela entrega **mais desempenho e mais margem de
-segurança que a linha de base** — porque a contenção existe.
+Com a camada de garantia, o agente perigoso deixa de causar trip. **O ganho de
+desempenho sobre a linha de base vem do governor, não do agente:** rodando a
+própria linha de base com o governor, o resultado é idêntico (IAE 1219, desvio
+8,4 %, 2 vetos). O mérito medido aqui é da contenção, não da IA. Reproduza com
+`python scripts/robustez_modelo.py`.
 
 ![arquitetura de medição](figs/fig3_sensores.png)
 
 Um transmissor em deriva, três arquiteturas:
 
-- **2oo3 + mediana** — o instrumento sobe 70 % e a planta nem percebe;
-- **2oo3 + média** — a proteção resiste, mas o *controle* é enganado e o
+- **2oo3 + mediana:** o instrumento sobe 70 % e a planta nem percebe;
+- **2oo3 + média:** a proteção resiste, mas o *controle* é enganado e o
   nível real desce até **1,8 % do setpoint de trip**;
-- **canal único** — trip espúrio aos 442 s.
+- **canal único:** trip espúrio aos 442 s.
 
 A votação protege contra o trip espúrio. Ela **não** protege contra a
 agregação errada na camada de controle.
+
+## O que este projeto não reivindica
+
+- **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
+  falha de uma política aprendida.
+- **Não é conformidade com norma.** A arquitetura segue princípios da IEC 61508,
+  IEC 61511 e ISO/IEC TR 5469 (independência de camadas, proteção sem IA), mas
+  nada aqui é certificado nem reivindica SIL.
+- **O governor não é verificado formalmente.** Ele é simples e determinístico,
+  mas o espaço de estados é contínuo: os testes cobrem cenários, não todos os casos.
+
+## Limitações conhecidas
+
+1. **A garantia só vale até onde o controlador de reserva aguenta.** Com a planta
+   mais severa que o nominal (shrink & swell 22 % mais forte, ou 33 % mais rápido),
+   a própria linha de base sozinha dá trip, e o governor também, mesmo usando o
+   modelo certo. Ele só sabe devolver o controle à linha de base. Na arquitetura
+   Simplex, a reserva precisa ser segura em toda a região de operação; aqui ela
+   não é. Números em `python scripts/robustez_modelo.py`.
+2. **O governor lê estados que não se medem.** A previsão usa o inventário e o
+   estado de vazio da planta simulada. Numa planta real, só se medem nível e
+   vazões; seria preciso um observador (ex.: filtro de Kalman) e uma margem para
+   o erro de estimativa.
+3. **Modelo de ordem reduzida.** Captura a resposta inversa e o integrador, não a
+   física completa de um gerador de vapor.
 
 ## Rodar
 
 ```bash
 pip install -r requirements.txt
 python scripts/run_scenarios.py     # métricas + figuras em figs/
+python scripts/robustez_modelo.py   # de onde vem o ganho e onde a garantia falha
 pytest -q                           # 14 casos de validação da proteção
 ```
 
@@ -132,11 +169,14 @@ aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
 aegis/env.py          ambiente Gymnasium com o governor no laço (shielded RL)
 aegis/simulator.py    laço de simulação e perfis de carga
+scripts/              campanha de cenários e teste de robustez
 tests/                a camada de proteção testada como uma SIF
 ```
 
 ## Próximos passos
 
+0. Observador de estados e controlador de reserva robusto à variação da planta
+   (corrige as limitações 1 e 2).
 1. MPC com restrições rígidas no envelope, como teto de desempenho.
 2. SAC/PPO treinado **com** o governor no laço; veto entra na recompensa.
 3. Campanha de ensaios: matriz de cenários × sementes; métricas de segurança
@@ -147,10 +187,10 @@ tests/                a camada de proteção testada como uma SIF
 
 ## Referências
 
-- IEC 61508 / IEC 61511 — segurança funcional; SIL, independência de camadas.
-- ISO/IEC TR 5469:2024 — *Artificial intelligence — Functional safety and AI systems*.
-- IEC 61513 — I&C de segurança em instalações nucleares; defesa em profundidade.
-- Sha, L. (2001) — *Using simplicity to control complexity* (arquitetura Simplex).
+- IEC 61508 / IEC 61511: segurança funcional; SIL, independência de camadas.
+- ISO/IEC TR 5469:2024: *Artificial intelligence — Functional safety and AI systems*.
+- IEC 61513: I&C de segurança em instalações nucleares; defesa em profundidade.
+- Sha, L. (2001): *Using simplicity to control complexity* (arquitetura Simplex).
 
 > Modelo de ordem reduzida, não vinculado a nenhuma planta específica.
 > Fins de estudo e demonstração de arquitetura.
