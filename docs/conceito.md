@@ -1,131 +1,73 @@
-# AEGIS-SG — projeto de conceito
+# AEGIS-SG: nota de projeto
 
-_Criado em 25/08/2026. Escopo: 6 semanas, ~8 h/semana. Esqueleto de código já rodando._
+Documento de apoio ao [README](../README.md): a pergunta, as decisões de arquitetura, o roteiro e os riscos.
 
-**Pitch de uma linha:** um agente de IA controla o nível de um gerador de vapor;
-uma camada determinística garante que ele nunca chegue perto de desligar a planta.
+## 1. A pergunta
 
----
+A pergunta comum, "IA pode ser SIL 3?", é a errada. Não se demonstra capacidade sistemática de um objeto cujo
+comportamento fora da distribuição de treino é desconhecido por construção. A pergunta útil é:
 
-## 1. Por que este projeto, e por que ela
+> **Onde a IA pode ficar, para que a planta fique melhor sem que o argumento de segurança fique pior?**
 
-A vitrine de dados da Fase 1 do plano de carreira pedia "1–2 mini-projetos".
-Este não é um mini-projeto genérico de manutenção preditiva — é o único e que eu escolhi fazer.
+## 2. Arquitetura em três camadas
 
-| Ativo | Como aparece no projeto |
-|---|---|
-| Nuclear crítico | ESFAS/RPS reais: LO-LO → trip + AFW; HI-HI → trip de turbina + isolamento |
-| Segurança funcional certificada | camadas independentes, votação 2oo3, latch, tempo de resposta, testes como validação de SIF |
-| Controle e sintonia | planta de fase não-mínima (shrink & swell), controle a três elementos, feedforward |
-| Transição para dados/produto | ML, métricas, dashboard, decisão de arquitetura documentada |
+1. **Controle** (não relacionada à segurança): aqui a IA pode ficar. RL ou MPC.
+2. **Garantia em tempo de execução**: envelope, previsão de curto horizonte e reversão para um controlador
+   comprovado (arquitetura Simplex, Sha 2001). Determinística, sem IA.
+3. **Proteção** (RPS/ESFAS): bistáveis, votação 2oo3, latch, tempo de resposta. **Nunca** contém IA.
 
-O território — **IA dentro de ambiente regulado, sem mentir sobre o que ela
-pode reivindicar** — está praticamente vazio em português. E é o mesmo
-raciocínio que banco e fintech chamam de gestão de risco de modelo.
-
-## 2. A tese
-
-A pergunta comum ("IA pode ser SIL 3?") é a errada. A pergunta é:
-
-> **Onde a IA pode ficar, para que a planta fique melhor sem que o argumento
-> de segurança fique pior?**
-
-Resposta em três camadas, com independência entre elas:
-
-1. **Controle** (não relacionada à segurança) — aqui a IA pode ficar. RL/MPC.
-2. **Garantia em tempo de execução** — envelope + previsão + reversão para um
-   controlador comprovado (arquitetura Simplex). Determinística, sem IA,
-   testável exaustivamente.
-3. **Proteção** (RPS/ESFAS) — bistáveis, 2oo3, latch. **Nunca** contém IA.
-
-A camada 2 age **antes** do limite de segurança, para que a camada 3 nunca
-precise agir. Frase-síntese do projeto:
+A camada 2 age **antes** do limite de segurança, para que a camada 3 nunca precise agir:
 **um trip é um sucesso da proteção e um fracasso do controle.**
 
-## 3. A planta (e por que ela é difícil de propósito)
+Uma condição que a arquitetura exige e que hoje não está atendida: na Simplex, o controlador de reserva precisa ser
+seguro em toda a região de operação. Ver "Limitações conhecidas" no README.
 
-Nível narrow-range de gerador de vapor, com **shrink & swell**: abrir a válvula
-de água de alimentação faz o nível **cair** antes de subir. Fase não-mínima,
-zero em `s = +1/6 s⁻¹`.
+## 3. A planta, e por que ela é difícil de propósito
 
-Isso não é enfeite. É o que:
+Nível *narrow-range* de gerador de vapor, com **shrink & swell**: abrir a válvula de água de alimentação faz o nível
+**cair** antes de subir. A planta é de fase não-mínima, com zero em `s = +1/6 s⁻¹`. Isso:
 
 - quebra sintonia por tentativa e erro;
-- quebra RL de horizonte curto, que aprende a correlação invertida
-  ("nível caindo → fechar a válvula");
-- é uma das maiores causas de trip espúrio em plantas reais.
+- engana políticas de horizonte curto, que aprendem a correlação invertida ("nível caindo, fechar a válvula");
+- é uma causa clássica de trip espúrio em plantas reais.
 
-A condição `K_sw > K_m · τ_sw` está codificada e coberta por teste. Se ela cai,
-o projeto perde o objeto — foi um erro real cometido e corrigido na montagem
-do esqueleto, e vale como história.
+A condição `K_sw > K_m · τ_sw` está codificada e coberta por teste. Se ela cair, o modelo vira uma planta trivial e o
+projeto perde o objeto.
 
-## 4. O que já está de pé (semana 0)
+## 4. Decisões de projeto
 
-Código rodando, com testes:
+| Decisão | Por quê |
+|---|---|
+| Agente proxy antes do RL | isola a pergunta de arquitetura do custo de treino; o proxy reproduz o modo de falha que interessa |
+| Horizonte de previsão de 45 s | curto demais enxerga só a resposta inversa; longo demais veta o tempo todo. Varredura em `aegis/governor.py` |
+| *Lockout* após 3 vetos | política que precisa ser contida repetidamente é tratada como degradada até reavaliação humana |
+| Mediana dos 3 transmissores no controle | a média deixa um transmissor em deriva enganar o controle, mesmo com a proteção 2oo3 intacta |
+| Proteção testada como SIF | cada função de trip tem caso de teste com critério escrito antes (`tests/test_protection.py`) |
 
-- modelo do gerador de vapor com resposta inversa, ruído e desbalanço não medido;
-- 3 transmissores redundantes com modos de falha (deriva, congelado, viés);
-- ESFAS/RPS com bistáveis, histerese, votação 2oo3/1oo3/1oo1, latch e tempo de resposta;
-- controle a três elementos (linha de base) e um agente proxy que extrapola errado;
-- governor com envelope, previsão de 45 s, reversão suave e *lockout* por reincidência;
-- ambiente Gymnasium com o governor **dentro** do laço (shielded RL);
-- 14 casos de teste escritos como validação de função instrumentada;
-- 4 figuras e a tabela de métricas.
+## 5. Roteiro
 
-**Resultado central (rejeição de carga de 100 % → 45 % em 25 s):**
-
-| | linha de base | agente sozinho | agente + governor |
-|---|---:|---:|---:|
-| IAE [%·s] | 1564 | 12117 | **1219** |
-| desvio máximo [%] | 14,4 | 55,4 | **8,4** |
-| margem mínima ao trip [%] | 15,6 | −25,4 | **21,6** |
-| trips | 0 | 1 | **0** |
-
-Em carga normal, agente e controlador aprovado são **numericamente idênticos**
-(IAE 824,97 nos dois). A política passa em qualquer teste de aceitação e falha
-exatamente onde ninguém testou. Com a contenção, ela entrega mais desempenho
-**e** mais margem que a linha de base.
-
-## 5. Roadmap de 6 semanas (~8 h/semana)
-
-| Semana | Entrega | Como saber que terminou |
+| Etapa | Entrega | Critério de pronto |
 |---|---|---|
-| 1 | Consolidar a linha de base e a campanha de ensaios | matriz cenário × semente rodando por script; métricas de segurança separadas das de desempenho |
-| 2 | MPC com restrição rígida no envelope | MPC bate o PID no IAE sem reduzir a margem mínima; vira o teto de referência |
-| 3 | RL (SAC) treinado com o governor no laço | política supera o PID em ≥ 2 cenários; zero trips em 100 episódios de avaliação |
-| 4 | Robustez: falhas de sensor, atuador travado, deriva de modelo | tabela de degradação graciosa; nº de vetos como indicador de saúde da política |
-| 5 | Dashboard + OPC UA (opcional) | página única com trajetórias, métricas e eventos do governor |
-| 5b |HIL com microcontrolador (decidido em 25/08, para depois) — ESP32 ou Pico W roda o controlador em C, a planta segue em Python no PC, via Modbus TCP . O ganho não é realismo físico e sim temporização: tempo de ciclo, jitter e perda de pacote passam a existir, e o governor precisa decidir com dados atrasados.	| malha fechada por rede, com o atraso medido e reportado nas métricas|
-| 6 | Caso de segurança + README em inglês | documento que diz o que é reivindicado, o que **não** é, e por quê |
+| 0 | Observador de estados e reserva robusta à variação da planta | governor usa só nível e vazões; zero trips na campanha de variação de `K_sw` e `τ_sw` |
+| 1 | Campanha de ensaios | matriz cenário × semente por script; métricas de segurança separadas das de desempenho |
+| 2 | MPC com restrição rígida no envelope | MPC melhora o IAE sem reduzir a margem mínima; vira o teto de referência |
+| 3 | RL (SAC/PPO) treinado com o governor no laço | política supera a linha de base em pelo menos 2 cenários, com zero trips na avaliação |
+| 4 | Robustez a falhas | falha de sensor, atuador travado, deriva de modelo; número de vetos como indicador de saúde da política |
+| 5 | OPC UA e painel | processo e diagnóstico expostos; página com trajetórias, métricas e eventos do governor |
+| 6 | Caso de segurança | alocação de funções por camada, independência, modos de falha e o que não é reivindicado |
 
-**Regra de corte:** semanas 5 e 6 são as primeiras a encolher. O projeto já é
-publicável ao fim da semana 3.
-
-## 6. Critérios de sucesso
-
-- **Técnico:** zero trips em toda a campanha de avaliação com o governor ativo;
-  IAE melhor que a linha de base em pelo menos dois cenários; ≥ 90 % do tempo
-  sob o agente em operação normal.
-- **De carreira:** um repositório que um gestor de produto entende pelo README
-  e um engenheiro de segurança respeita pelos testes.
-- **De conteúdo:** 4 posts com história própria, não tutorial.
-
-## 7. Riscos
+## 6. Riscos
 
 | Risco | Mitigação |
 |---|---|
-| Treinamento de RL consome as 6 semanas | o projeto já é publicável sem RL; MPC é plano B legítimo |
-| Virar "mais um projeto de RL em simulador" | a diferenciação é a camada de segurança e os testes, não o agente |
-| Afirmar demais sobre normas | falar de *arquitetura compatível com*, nunca de conformidade; citar ISO/IEC TR 5469 como referência, não como selo |
-| Perfeccionismo no modelo da planta | modelo de ordem reduzida é declarado como tal no README; fidelidade não é o entregável |
+| Treino de RL consumir o projeto | o resultado de arquitetura se sustenta sem RL; MPC é alternativa legítima |
+| Virar "mais um RL em simulador" | a diferenciação é a camada de segurança e os testes, não o agente |
+| Afirmar demais sobre normas | falar em arquitetura *compatível com* princípios, nunca em conformidade |
+| Perfeccionismo no modelo | modelo de ordem reduzida declarado como tal; fidelidade não é o entregável |
 
+## 7. Referências
 
-## 8. Referências
-
-- IEC 61508 / IEC 61511 — segurança funcional, SIL, independência de camadas.
-- ISO/IEC TR 5469:2024 — *Artificial intelligence — Functional safety and AI systems*.
-- IEC 61513 — I&C de segurança em instalações nucleares.
-- Sha, L. (2001) — *Using simplicity to control complexity* (arquitetura Simplex).
-
----
-_Código: `aegis-sg.zip` (roda com numpy + matplotlib + pytest)._
+- IEC 61508 / IEC 61511: segurança funcional, SIL, independência de camadas.
+- ISO/IEC TR 5469:2024, *Artificial intelligence — Functional safety and AI systems*.
+- IEC 61513: I&C de segurança em instalações nucleares; defesa em profundidade.
+- Sha, L. (2001). *Using simplicity to control complexity*. IEEE Software, 18(4), 20–28.
