@@ -20,3 +20,5 @@ jobs:
         run: python scripts/run_scenarios.py
       - name: de onde vem o ganho e onde a garantia falha
         run: python scripts/robustez_modelo.py
+      - name: PFDavg e sensibilidade ao proof test
+        run: python scripts/sensibilidade_sil.py
