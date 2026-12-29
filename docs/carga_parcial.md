@@ -104,13 +104,11 @@ A taxa do transmissor de vazão é 1,4 falha perigosa oculta por milhão de hora
 
 ## Efeito no resto do projeto
 
-O disparo novo está ativo em todos os cenários. A linha de base e o agente com governor não mudam. O agente **sozinho**, na rejeição severa, agora é parado antes: o desvio máximo cai de 55,4 para 33,4 %. O primeiro pico, que chegava a 105 %, agora fica em 72 %.
-
-Os 83 % que aparecem no fim desse ensaio têm outra origem, descrita abaixo.
+O disparo novo está ativo em todos os cenários. A linha de base e o agente com governor não mudam. O agente **sozinho**, na rejeição severa, agora é parado antes: o primeiro pico, que chegava a 105 %, agora fica em 72 %. O desvio máximo, que era de 55,4 %, é hoje de 32,7 %, já com a [correção da água auxiliar](agua_auxiliar.md).
 
 ### Um problema vizinho: a água auxiliar
 
-Depois do desligamento, o nível cai, o LO-LO aciona a água auxiliar (AFW) e ela passa a encher o gerador: entram 9 % e saem 5 % em vapor. O isolamento do HI-HI fecha a água principal, **não a auxiliar**, e o nível volta a subir sem parar. Já era assim antes desta mudança. Numa usina, regular essa vazão cabe ao operador ou a um controle próprio; aqui nada faz isso. Fica como pendência.
+Depois do desligamento, o LO-LO aciona a água auxiliar (AFW), que enchia o gerador sem parar: o isolamento do HI-HI fecha a água principal, **não a auxiliar**. Isso foi corrigido à parte, em [agua_auxiliar.md](agua_auxiliar.md).
 
 ## Reproduzir
 

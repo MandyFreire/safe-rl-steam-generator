@@ -47,6 +47,7 @@ O passo 5 é fácil de esquecer: um transmissor bem calibrado com a linha fechad
 | 7 | Confirmar que o outro controlador está em serviço e pôr este em teste, com as saídas bloqueadas | Bloqueio alarmado | Teste sem proteção |
 | 8 | Simular cada par de canais acima de 80 %: AB, AC e BC | Comando nos três casos | Votação errada, entrada morta |
 | 8a | Com o nível em 50 %, simular em cada par de canais água em 120 % e vapor em 40 % da vazão nominal | Comando nos três casos | Disparo por inventário inoperante |
+| 8b | Simular o LO-LO e depois, em cada par de canais, 75 % e 30 % de nível | A água auxiliar isola nos três casos e **reabre** nos três | Isolamento inoperante ou que não reabre |
 | 9 | Simular cada canal sozinho: A, B e C | Nenhum comando | Votação que virou 1oo3 |
 | 10 | Medir o tempo entre o voto e o comando | 1,0 s, com tolerância de 0,2 s | Atraso, ciclo lento |
 | 11 | Baixar os sinais para 50 % | O comando **continua** até o rearme manual | Trava inoperante |
@@ -67,6 +68,7 @@ O passo 5 é fácil de esquecer: um transmissor bem calibrado com a linha fechad
 | 8 | Medir o vazamento com cada válvula fechada | ≤ 1 % da vazão nominal | Sede gasta |
 | 9 | Desarmar cada bomba por seu próprio disjuntor | A bomba para | Disjuntor ou relé colado |
 | 10 | Usar o botão manual | Válvulas fecham e bombas desarmam sem a lógica | Fiação do acionamento manual |
+| 10a | Fechar e **reabrir** as válvulas da água auxiliar e percorrer o curso do regulador | Fecham, reabrem e param onde foi pedido | Válvula que emperra em qualquer posição |
 | 11 | Rearmar, retirar bypasses e conferir as posições, com segunda pessoa | Tudo normal | Erro deixado pelo teste |
 
 Os passos 5 e 6 existem porque **o teste de ponta a ponta esconde falhas**. Com duas válvulas em série, a água para mesmo que uma esteja emperrada. O teste passa, e a redundância já não existe.

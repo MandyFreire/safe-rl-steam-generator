@@ -133,7 +133,7 @@ A linha de quatro mortes divide o alvo pelo número de vítimas, como na tabela 
 
 - A frequência e a chance de dano vêm de usinas Babcock & Wilcox, cujo gerador de vapor é diferente do modelado aqui. São as que encontramos com fonte pública.
 - A NRC não detalha de onde tirou o 0,027.
-- Uma LOPA real é feita por uma equipe, a partir de um HAZOP. Esta cobre um único cenário.
+- Uma LOPA real é feita por uma equipe, a partir de um HAZOP. Esta cobre um único cenário. O enchimento pela [água auxiliar](agua_auxiliar.md), depois do desligamento, é outro e não foi calculado.
 - Ficaram fora o dano radiológico, o ambiental e o financeiro.
 - Os trechos da IEC 61511 foram lidos por meio da NOG 070, não da norma original.
 
