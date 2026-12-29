@@ -12,12 +12,22 @@ nao serviria para nada.
 
 O excesso de agua (HI-HI) continua so com o sistema A, como na SRS.
 
+Terceiro trem, opcional: segue o sistema que pedir MENOS agua. Se seguisse o
+que pede mais, dois transmissores presos no baixo encheriam o gerador quase tres
+vezes mais depressa. O custo: com um sistema fora do ar, sobra o trem do outro.
+
+Alarme de resfriamento perdido: se o nivel continuar no LO-LO minutos depois do
+desligamento, a AFW nao esta dando conta e o operador precisa iniciar o feed and
+bleed. O alarme so anuncia: o feed and bleed nao existe neste modelo.
+
 Sem IA, como tudo nesta camada. No modelo, B usa a mesma conta de A. Numa planta,
 tecnologia, programa e equipe seriam outros: um erro na conta atingiria os dois.
 """
 from dataclasses import dataclass
 
 from .protection import ProtectionSystem, TripSetpoints
+
+ATRASO_ALARME = 300.0   # s no LO-LO, depois do trip, ate chamar o operador (premissa)
 
 
 @dataclass
@@ -29,13 +39,14 @@ class EstadoDuplo:
     afw_abertura: float = 0.0       # soma dos trens; 1 trem aberto = 1,0
     lo_alarm: bool = False
     hi_alarm: bool = False
+    resfriamento_perdido: bool = False      # alarme para o feed and bleed
     inventario: tuple = ()
     inventario_lo: tuple = ()
 
 
 class ProtecaoDupla:
     """
-    trens: fracao da capacidade que cada trem de AFW consegue entregar
+    trens: dois ou tres; fracao da capacidade que cada um consegue entregar
            (0 = trem parado para manutencao ou quebrado).
     a_ativo / b_ativo: False simula o sistema inteiro fora do ar.
     """
@@ -44,6 +55,9 @@ class ProtecaoDupla:
                  trens=(1.0, 1.0), a_ativo: bool = True, b_ativo: bool = True):
         self.a = ProtectionSystem(sp, dt)
         self.b = ProtectionSystem(sp, dt)
+        if len(tuple(trens)) not in (2, 3):
+            raise ValueError("use dois ou tres trens")
+        self._t_seco = [None, None]     # desde quando cada sistema ve nivel baixo
         self.trens, self.ativo = tuple(trens), (a_ativo, b_ativo)
         self.log = []
         self.s = EstadoDuplo()
@@ -72,9 +86,19 @@ class ProtecaoDupla:
         s.hi_alarm = self.a.s.hi_alarm or self.b.s.hi_alarm
         s.inventario, s.inventario_lo = self.a.s.inventario, self.a.s.inventario_lo
         # um sistema fora do ar nao regula o seu trem: conta como fechado
-        s.afw_abertura = sum(
-            cap * sis.s.afw_abertura * ativo
-            for cap, sis, ativo in zip(self.trens, (self.a, self.b), self.ativo))
+        pedidos = [sis.s.afw_abertura * ativo
+                   for sis, ativo in zip((self.a, self.b), self.ativo)]
+        pedidos.append(min(pedidos))        # terceiro trem, se houver
+        s.afw_abertura = sum(cap * p for cap, p in zip(self.trens, pedidos))
+
+        for i, (sis, ativo) in enumerate(zip((self.a, self.b), self.ativo)):
+            if not (s.reactor_trip and ativo and sis.s.votes_lo >= 2):
+                self._t_seco[i] = None
+            elif self._t_seco[i] is None:
+                self._t_seco[i] = t
+            elif t - self._t_seco[i] >= ATRASO_ALARME and not s.resfriamento_perdido:
+                s.resfriamento_perdido = True
+                self.log.append((t, f"{'AB'[i]}: RESFRIAMENTO PERDIDO -> chamar feed and bleed"))
         return s
 
     @property

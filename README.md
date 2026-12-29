@@ -217,13 +217,27 @@ O SIL 4 pedido pela LOPA ficou para depois. Por decisão de projeto, o risco ace
 função subiu de 10⁻⁵ para 10⁻⁴ por ano, o que pede SIL 3. Isso não a deixou mais segura, e
 ela continuava 20 vezes acima do máximo. O que resolveu foi mudar o projeto: um segundo
 disparo, diverso e independente, dois trens de água auxiliar e medições separadas. A PFDavg
-foi de 1,35·10⁻² para **3,3·10⁻⁴**, metade do máximo.
+foi de 1,35·10⁻² para **3,8·10⁻⁴**, contra um máximo de 6,8·10⁻⁴ (o histórico publicou 3,3·10⁻⁴;
+a conta foi corrigida na etapa seguinte).
 
 ![Os casos testados](figs/fig15_casos_sil3.png)
 
 Os onze casos, inclusive os que não atenderam, estão no
 [histórico](docs/historico_sil_falta_de_agua.md). A arquitetura nova roda com
 `run(..., dupla=True)`; os demais resultados deste README usam a original.
+
+## Falta de água: de volta ao alvo original
+
+Com o alvo de 10⁻⁵ por ano, que pede SIL 4, mais dez casos foram testados. O risco cabe no
+alvo (5,8·10⁻⁶ por ano) com três trens de água auxiliar, *feed and bleed*, três tipos de
+medição e teste mensal. **Isso não é uma função SIL 4:** a redução de risco foi repartida
+entre camadas, e a função sozinha fica na faixa de SIL 3. O resultado só vale se a falha
+comum entre os sistemas ficar abaixo de 3,3 %; os 2 % usados são premissa.
+
+![Os casos com o alvo original](figs/fig17_casos_sil4.png)
+
+O *feed and bleed* existe só na conta. Limites e fragilidades em
+[de volta ao alvo original](docs/falta_de_agua_sil4.md).
 
 ## O que este projeto não reivindica
 
@@ -265,6 +279,7 @@ python scripts/agua_auxiliar.py     # água auxiliar: não encher e não secar
 python scripts/falta_agua.py        # falta de água principal e disparos falsos
 python scripts/lopa_falta_agua.py   # LOPA e PFDavg da falta de água
 python scripts/falta_agua_sil3.py   # casos testados até a faixa de SIL 3
+python scripts/falta_agua_sil4.py   # casos testados com o alvo original
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -278,6 +293,7 @@ aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
 aegis/lopa_falta_agua.py  LOPA e PFDavg da falta de água
 aegis/falta_agua_sil3.py  casos testados até a faixa de SIL 3
+aegis/falta_agua_sil4.py  casos testados com o alvo original
 aegis/protecao_dupla.py   dois disparos independentes e dois trens de AFW
 aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy

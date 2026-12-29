@@ -55,6 +55,7 @@ def perda(carga=1.0, resto=0.0, duracao=200, falhas_a=None, falhas_b=None,
         principal = 0.0 if s.reactor_trip or s.fw_isolated else carga * resto
         sg.step(0.0, vapor if rps.tripped else carga, afw_flow=principal + afw)
         rec["t"][i], rec["nivel"][i], rec["agua"][i], rec["afw"][i] = sg.t, sg.NR, sg.m, afw
+    rec["alarme"] = next((q for q, m in rps.log if "PERDIDO" in m), None)
     rec["trips"] = [x for x in rps.log if "REACTOR" in x[1]]
     return rec
 
