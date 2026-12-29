@@ -98,9 +98,9 @@ Rejeição de carga severa (100 % → 45 % em 25 s):
 
 | | linha de base | agente sozinho | **agente + governor** |
 |---|---:|---:|---:|
-| IAE [%·s] | 1564 | 8635 | **1219** |
-| desvio máximo [%] | 14,4 | 32,7 | **8,4** |
-| margem mínima ao trip [%] | 15,6 | −2,7 | **21,6** |
+| IAE [%·s] | 1564 | 8225 | **1219** |
+| desvio máximo [%] | 14,4 | 31,6 | **8,4** |
+| margem mínima ao trip [%] | 15,6 | −1,6 | **21,6** |
 | trips | 0 | **1** | **0** |
 | tempo sob o agente [%] | n/a | 100 | 95 |
 
@@ -186,6 +186,19 @@ segue o nível. Se o regulador emperrar aberto, um isolamento fecha em 70 % e
 Dois transmissores presos no alto ainda secam o gerador. Limites e o que falta
 calcular em [água auxiliar](docs/agua_auxiliar.md).
 
+## Quando falta água, o nível mente
+
+Se toda a água principal para a plena carga, as bolhas crescem e o nível medido
+**sobe** enquanto o gerador esvazia. O disparo por nível baixo não acontecia. O
+segundo disparo desconta as bolhas pelas vazões e desliga o reator em 5 s, com a
+água ainda em 36 %. No pior caso ensaiado, ela para em 7 % da faixa de medição.
+
+![Falta de água antes e depois](figs/fig12_falta_de_agua.png)
+
+Se as vazões errarem 10 %, a água ainda passa do fundo da faixa, e uma queda
+brusca de carga pode desligar o reator sem motivo. A explicação passo a passo está
+em [falta de água](docs/falta_de_agua.md).
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -223,6 +236,7 @@ python scripts/lopa_hi_hi.py        # SIL que o risco pede
 python scripts/srs_hi_hi.py         # plano de proof test e tempo de resposta
 python scripts/carga_parcial.py     # disparo por inventário e seus limites
 python scripts/agua_auxiliar.py     # água auxiliar: não encher e não secar
+python scripts/falta_agua.py        # falta de água principal e disparos falsos
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -231,7 +245,7 @@ pytest -q                           # validação da proteção e da PFDavg
 ```
 aegis/plant.py        modelo do gerador de vapor (shrink & swell)
 aegis/sensors.py      transmissores redundantes de nível e vazão + modos de falha
-aegis/protection.py   RPS/ESFAS: HI-HI de nível e de inventário, AFW, 2oo3, latch
+aegis/protection.py   RPS/ESFAS: disparos por nível e inventário, AFW, 2oo3, latch
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
 aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho

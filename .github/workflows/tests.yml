@@ -30,3 +30,5 @@ jobs:
         run: python scripts/carga_parcial.py
       - name: agua auxiliar, nao encher e nao secar
         run: python scripts/agua_auxiliar.py
+      - name: falta de agua principal
+        run: python scripts/falta_agua.py

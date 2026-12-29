@@ -135,9 +135,3 @@ def test_dois_transmissores_presos_no_alto_secam_o_gerador():
     """Falha comum: documentada em docs/agua_auxiliar.md."""
     r = ensaio(falha_apos_afw=[travado("alto"), travado("alto"), None], duracao=CURTO)
     assert r["max_final"] < 0
-
-
-def test_falta_total_de_agua_a_plena_carga_engana_o_lo_lo():
-    """Ja existia: a agua chega ao piso do modelo (-50) e o LO-LO nao disparou."""
-    r = ensaio(carga=1.0, agua=0.0, duracao=300)
-    assert r["t_afw"] is None and r["agua"].min() <= -50
