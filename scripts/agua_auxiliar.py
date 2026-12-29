@@ -8,7 +8,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from aegis.plant import PlantParams, SteamGenerator
-from aegis.protection import ProtectionSystem
+from aegis.protection import ProtectionSystem, TripSetpoints
 from aegis.sensors import FlowRack, SensorFault, SensorRack
 from aegis.simulator import VAZAO_AFW
 from scripts.plotting import (AQUA, BLUE, INK2, MUTED, ORANGE, RED, apply_style,
@@ -26,7 +26,8 @@ def _pior(r, a, b):
 
 
 def ensaio(carga=0.4, agua=0.2, vapor=0.05, modo="novo", duracao=3600,
-           faults=None, falha_apos_afw=None, semente=7, planta=None, fechamento=5):
+           faults=None, falha_apos_afw=None, semente=7, planta=None, fechamento=5,
+           inventario_baixo=True, vies_agua=0.0, vies_vapor=0.0):
     """
     Evento: a agua principal salta para `agua` [fracao da nominal], com a usina em
     `carga`. Depois do trip, saem `vapor` de calor residual.
@@ -36,11 +37,16 @@ def ensaio(carga=0.4, agua=0.2, vapor=0.05, modo="novo", duracao=3600,
            "aberto"   regulador emperrado aberto: so o isolamento protege
            "fechado"  regulador emperrado fechado: limite conhecido
     falha_apos_afw    falhas de sensor que so comecam quando a AFW atua
+    inventario_baixo  False desliga o LO-LO de inventario, como era antes dele
+    vies_*            erro fixo dos tres canais de vazao [fracao da nominal]
     """
     sg = SteamGenerator(PlantParams(q0=carga, u_max=3.0, **(planta or {})), DT)
     tau_valvula = sg.p.tau_valve
-    rack, flows = SensorRack(seed=semente, faults=faults), FlowRack(seed=semente + 200)
-    rps, t_afw, t_iso, q_iso = ProtectionSystem(dt=DT), None, None, 0.0
+    rack = SensorRack(seed=semente, faults=faults)
+    flows = FlowRack(seed=semente + 200, faults=[
+        SensorFault("bias", 0.0, value=v) for v in [vies_agua] * 3 + [vies_vapor] * 3])
+    sp = TripSetpoints() if inventario_baixo else TripSetpoints(lo_inv=float("-inf"))
+    rps, t_afw, t_iso, q_iso = ProtectionSystem(sp, DT), None, None, 0.0
     n = int(duracao / DT)
     rec = {k: np.zeros(n) for k in ("t", "nivel", "agua", "afw")}
     for i in range(n):
@@ -112,7 +118,7 @@ def fig_afw():
     for modo, cor, nome in (("antigo", RED, "antes: AFW sempre aberta"),
                             ("novo", BLUE, "agora: vazão regulada"),
                             ("aberto", ORANGE, "regulador emperrado: só o isolamento")):
-        r = ensaio(modo=modo)
+        r = ensaio(modo=modo, inventario_baixo=modo != "antigo")
         a.plot(r["t"] / 60, r["nivel"], color=cor, label=nome)
     for q, cor in zip((0.01, 0.05, 0.08), (AQUA, BLUE, ORANGE)):
         r = ensaio(vapor=q)
@@ -138,7 +144,7 @@ if __name__ == "__main__":
     print("1 h de simulacao; min e max do nivel e da agua desde a atuacao da AFW [% NR]")
     print("\nantes da correcao")
     for nome, kw in CASOS[:4]:
-        linha(nome, dict(kw, modo="antigo"))
+        linha(nome, dict(kw, modo="antigo", inventario_baixo=False))
     print("\ncom a correcao")
     for nome, kw in CASOS:
         linha(nome, kw)

@@ -104,7 +104,7 @@ A taxa do transmissor de vazão é 1,4 falha perigosa oculta por milhão de hora
 
 ## Efeito no resto do projeto
 
-O disparo novo está ativo em todos os cenários. A linha de base e o agente com governor não mudam. O agente **sozinho**, na rejeição severa, agora é parado antes: o primeiro pico, que chegava a 105 %, agora fica em 72 %. O desvio máximo, que era de 55,4 %, é hoje de 32,7 %, já com a [correção da água auxiliar](agua_auxiliar.md).
+O disparo novo está ativo em todos os cenários. A linha de base e o agente com governor não mudam. O agente **sozinho**, na rejeição severa, agora é parado antes: o primeiro pico, que chegava a 105 %, agora fica em 72 %. O desvio máximo, que era de 55,4 %, é hoje de 31,6 %, já com as correções da [água auxiliar](agua_auxiliar.md) e da [falta de água](falta_de_agua.md).
 
 ### Um problema vizinho: a água auxiliar
 

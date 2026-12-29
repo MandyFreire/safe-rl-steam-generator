@@ -102,7 +102,7 @@ O critério de 100 % é o topo da faixa de medição, não o transbordamento. El
 | Situação | Requisito (proposto, salvo indicação) |
 |---|---|
 | Perda de energia ou de ar | As válvulas fecham (desenergiza para atuar) |
-| Transmissor com falha detectada | O canal vai para a posição de trip; bastam 1 de 2 dos outros. No código, vale para a perda de sinal no disparo por inventário |
+| Transmissor com falha detectada | O canal vai para a posição de trip; bastam 1 de 2 dos outros. No código, vale para a perda de sinal nos disparos por inventário, o alto e o [baixo](falta_de_agua.md) |
 | Um controlador com falha detectada | O outro mantém a função; alarme na sala de controle |
 | Prazo de reparo | 24 h; depois disso, levar a planta ao estado seguro |
 | Bypass | Um canal ou um controlador por vez, com chave, alarme e registro; nunca os dois controladores |

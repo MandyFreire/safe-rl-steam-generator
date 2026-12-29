@@ -48,6 +48,7 @@ O passo 5 é fácil de esquecer: um transmissor bem calibrado com a linha fechad
 | 8 | Simular cada par de canais acima de 80 %: AB, AC e BC | Comando nos três casos | Votação errada, entrada morta |
 | 8a | Com o nível em 50 %, simular em cada par de canais água em 120 % e vapor em 40 % da vazão nominal | Comando nos três casos | Disparo por inventário inoperante |
 | 8b | Simular o LO-LO e depois, em cada par de canais, 75 % e 30 % de nível | A água auxiliar isola nos três casos e **reabre** nos três | Isolamento inoperante ou que não reabre |
+| 8c | Com o nível em 50 %, simular em cada par de canais água em 0 e vapor em 100 % da vazão nominal | O reator desliga e a água auxiliar abre nos três casos | [Disparo por inventário baixo](falta_de_agua.md) inoperante |
 | 9 | Simular cada canal sozinho: A, B e C | Nenhum comando | Votação que virou 1oo3 |
 | 10 | Medir o tempo entre o voto e o comando | 1,0 s, com tolerância de 0,2 s | Atraso, ciclo lento |
 | 11 | Baixar os sinais para 50 % | O comando **continua** até o rearme manual | Trava inoperante |

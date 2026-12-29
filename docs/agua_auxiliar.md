@@ -66,7 +66,7 @@ Uma hora de simulação, com 5 % de vapor. "Maior" conta desde a entrada da AFW,
 
 Com o vapor variando de 1 a 8 %, o nível para entre 62 e 38 %. O *shrink* 22 % mais forte ou 33 % mais rápido não muda o resultado.
 
-**A queda inicial não mudou.** No primeiro caso, a água chega a 4 % abaixo do fundo da faixa de medição antes de se recuperar, com ou sem a correção. Quem decide isso é o momento em que o LO-LO dispara. O zero da faixa não significa gerador seco, mas o modelo não diz quanta água sobra abaixo dele.
+**A queda inicial não depende desta correção.** Quem decide isso é o momento em que o LO-LO dispara. No primeiro caso, só com o disparo por nível, a água chegava a 4 % abaixo do fundo da faixa de medição. Com o [disparo por inventário baixo](falta_de_agua.md), criado depois, ela para em 16 %. O zero da faixa não significa gerador seco, mas o modelo não diz quanta água sobra abaixo dele.
 
 ## 6. Até onde a correção vai
 
@@ -86,7 +86,9 @@ Outros limites:
 
 ### Um achado vizinho: o LO-LO também se engana
 
-É o espelho do problema da [carga parcial](carga_parcial.md). Quando falta água, as bolhas crescem e o nível medido fica **acima** do que a água restante indicaria (*swell*). Se toda a água principal parar a plena carga, a água acumulada já está 50 % abaixo do fundo da faixa quando o nível real ainda marca 22 %, e o LO-LO, em 20 %, **não disparou**. Esse é o limite inferior do modelo, que não diz o que vem depois. Já existia, e esta mudança não corrige.
+É o espelho do problema da [carga parcial](carga_parcial.md). Quando falta água, as bolhas crescem e o nível medido fica **acima** do que a água restante indicaria (*swell*). Se toda a água principal parar a plena carga, a água acumulada já está 50 % abaixo do fundo da faixa quando o nível real ainda marca 22 %, e o LO-LO, em 20 %, **não disparou**. Esse é o limite inferior do modelo, que não diz o que vem depois.
+
+Isso foi corrigido em seguida, com um segundo disparo: veja [a falta de água](falta_de_agua.md).
 
 ## 7. SIL, LOPA e especificação
 
