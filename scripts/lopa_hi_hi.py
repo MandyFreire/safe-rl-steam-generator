@@ -47,8 +47,8 @@ def instante(rec, nivel):
 
 
 def tempo_para_operador(u):
-    """Segundos entre o alarme HI (65 %) e o HI-HI (80 %)."""
-    r = run(ValvulaAberta(u), duration=300)
+    """Segundos entre o alarme HI (65 %) e o HI-HI (80 %), so com o disparo por nivel."""
+    r = run(ValvulaAberta(u), duration=300, disparo_inventario=False)
     return instante(r, 80) - instante(r, 65)
 
 

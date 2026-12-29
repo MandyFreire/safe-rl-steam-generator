@@ -28,3 +28,5 @@ jobs:
         run: python scripts/srs_hi_hi.py
       - name: protecao em carga parcial
         run: python scripts/carga_parcial.py
+      - name: agua auxiliar, nao encher e nao secar
+        run: python scripts/agua_auxiliar.py
