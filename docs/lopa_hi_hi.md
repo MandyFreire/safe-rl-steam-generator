@@ -58,7 +58,7 @@ Para receber crédito, a camada precisa ser **eficaz** (evita o dano sozinha e a
 |---|---|---|---|
 | Governor | Só se a causa for o comando do controlador. Com a válvula emperrada, não | Não: numa planta real, leria os mesmos transmissores | Nenhum |
 | Alarme HI + operador | Não: do alarme (65 %) ao HI-HI (80 %) passam de 16 a 49 s no modelo | Não: mesmos transmissores | Nenhum |
-| HI-HI | Sim, para excessos de água de até 20 % da vazão nominal ([SRS, seção 5](srs_hi_hi.md#5-tempo-de-resposta)) | Em parte: ver "O problema que o SIL não resolve" | É a função que estamos dimensionando |
+| HI-HI | Sim, com o disparo por inventário. Só com o nível, apenas para excessos de até 20 % da vazão nominal ([carga parcial](carga_parcial.md)) | Em parte: ver "O problema que o SIL não resolve" | É a função que estamos dimensionando |
 
 O erro mais comum em LOPA é dar crédito 0,1 ao operador por hábito. Aqui, só isso baixaria o resultado de SIL 2 para SIL 1. A própria NRC usou 0,7 de chance de falha do operador nesse tipo de evento [4].
 
@@ -81,7 +81,9 @@ A escala é logarítmica: cada linha vertical vale 10 vezes a anterior.
 
 As duas linhas são "SIL 2", mas a segunda deixa o risco 3,8 vezes acima do alvo. A faixa de SIL cobre um fator de 10. Por isso a especificação deve trazer **o SIL e a PFD exigida**, não só o SIL.
 
-Dois jeitos de fechar essa diferença, sempre com teste que revele todas as falhas:
+A tabela vale para o disparo por nível. Em carga parcial quem atua é o disparo por inventário, com PFDavg de 1,0·10⁻² no teste anual. Se todas as demandas viessem em carga parcial, o dano seria de 7,2·10⁻⁵ por ano, 7 vezes o alvo.
+
+Dois jeitos de fechar essa diferença no disparo por nível, sempre com teste que revele todas as falhas:
 
 - testar a cada **3 meses**, com a arquitetura atual;
 - duplicar a lógica (1oo2) e testar a cada **5 meses**.
@@ -105,7 +107,7 @@ A deriva foi acelerada para caber em minutos. Com um único transmissor em deriv
 
 Com os dados da verificação, essa falha comum ocorre até 3,3·10⁻³ vezes por ano e causa dano até 1,8·10⁻⁴ vezes por ano, **18 vezes o alvo**. É um teto, porque conta toda falha perigosa como leitura baixa. Ainda assim, mais de 94 % dessas falhas teriam de ser inofensivas para o alvo ser cumprido.
 
-Melhorar a lógica ou as válvulas não muda esse número. O que muda é **separar a medição do controle da medição da proteção**. A IEC 61511 pede independência entre as duas [5, p. 47]. A NRC aceitou um arranjo 2oo3 em que **um** dos três canais serve também ao controle [1]; no AEGIS são os três.
+O disparo por inventário também não resolve: ele usa os mesmos transmissores de nível, e com a deriva lenta as vazões quase não diferem. Melhorar a lógica ou as válvulas não muda esse número. O que muda é **separar a medição do controle da medição da proteção**. A IEC 61511 pede independência entre as duas [5, p. 47]. A NRC aceitou um arranjo 2oo3 em que **um** dos três canais serve também ao controle [1]; no AEGIS são os três.
 
 ## E se os números forem outros?
 
@@ -131,7 +133,7 @@ A linha de quatro mortes divide o alvo pelo número de vítimas, como na tabela 
 
 - A frequência e a chance de dano vêm de usinas Babcock & Wilcox, cujo gerador de vapor é diferente do modelado aqui. São as que encontramos com fonte pública.
 - A NRC não detalha de onde tirou o 0,027.
-- Uma LOPA real é feita por uma equipe, a partir de um HAZOP. Esta cobre um único cenário.
+- Uma LOPA real é feita por uma equipe, a partir de um HAZOP. Esta cobre um único cenário. O enchimento pela [água auxiliar](agua_auxiliar.md), depois do desligamento, é outro e não foi calculado.
 - Ficaram fora o dano radiológico, o ambiental e o financeiro.
 - Os trechos da IEC 61511 foram lidos por meio da NOG 070, não da norma original.
 

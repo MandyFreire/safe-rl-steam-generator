@@ -2,8 +2,16 @@
 import numpy as np
 
 from .plant import SteamGenerator, PlantParams
-from .sensors import SensorRack
+from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
+
+
+VAZAO_AFW = 0.09        # capacidade da agua auxiliar [fracao da vazao nominal]
+
+
+def vazao_afw(s):
+    """Vazao de AFW imposta a planta; None enquanto ela nao atuou."""
+    return VAZAO_AFW * s.afw_abertura if s.afw_actuated else None
 
 
 def default_disturbance(rng):
@@ -21,10 +29,12 @@ def default_disturbance(rng):
 
 def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         voting="2oo3", governor=None, seed=7, sp=50.0, params=None,
-        disturbance=None, meas_noise=0.25, aggregate="median"):
+        disturbance=None, meas_noise=0.25, aggregate="median",
+        disparo_inventario=True):
     p = params or PlantParams()
     plant = SteamGenerator(p, dt)
     rack = SensorRack(seed=seed, noise=meas_noise, faults=faults)
+    flows = FlowRack(seed=seed + 200) if disparo_inventario else None
     rng = np.random.default_rng(seed + 100)
     dist = disturbance if disturbance is not None else default_disturbance(rng)
     rps = ProtectionSystem(TripSetpoints(), dt, voting=voting)
@@ -35,7 +45,7 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
     n = int(duration / dt)
     rec = {k: np.zeros(n) for k in
            ("t", "NR", "meas", "u", "q_fw", "q_st", "load", "rate",
-            "dist", "spread", "ch1", "ch2", "ch3")}
+            "dist", "spread", "inv", "ch1", "ch2", "ch3")}
     for k in ("reactor_trip", "turbine_trip", "alarm", "on_agent"):
         rec[k] = np.zeros(n, dtype=bool)
 
@@ -55,9 +65,10 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         rate += dt / 2.0 * ((meas - prev_meas) / dt - rate)   # derivada filtrada
         prev_meas = meas
 
-        s = rps.scan(readings, t)
+        vazoes = flows.read(plant.q_fw, plant.q_st, t) if flows else ()
+        s = rps.scan(readings, t, *vazoes)
         load_demand = 0.05 if s.reactor_trip or s.turbine_trip else load(t)
-        afw = 0.09 if s.afw_actuated else None
+        afw = vazao_afw(s)
 
         q_st_meas += dt / 8.0 * (plant.q_st - q_st_meas)
         q_st_meas_n = q_st_meas + rng.normal(0.0, 0.006)
@@ -75,11 +86,13 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         rec["load"][i], rec["rate"][i] = load_demand, rate
         rec["dist"][i] = dist(t)
         rec["spread"][i] = spread
+        rec["inv"][i] = np.median(s.inventario) if s.inventario else np.nan
         rec["ch1"][i], rec["ch2"][i], rec["ch3"][i] = readings
         rec["reactor_trip"][i], rec["turbine_trip"][i] = s.reactor_trip, s.turbine_trip
         rec["alarm"][i], rec["on_agent"][i] = (s.lo_alarm or s.hi_alarm), on_agent
 
     rec["trip_log"] = rps.log
+    rec["afw_log"] = rps.afw_log
     if governor:
         rec["interventions"] = governor.interventions
         rec["agent_share"] = 100.0 * governor.time_on_agent / duration

@@ -12,7 +12,7 @@ Premissas da verificação de SIL. O resultado está em [verificacao_sil.md](ver
 | Sensores | 3 transmissores de nível, votação **2oo3** (já no código, `aegis/protection.py`) |
 | Lógica | 1 controlador de segurança, **1oo1** (premissa, ajustável no código) |
 | Elemento final | 2 válvulas de isolamento da água de alimentação em série, cada uma com seu solenoide, **1oo2**: basta uma fechar (premissa, ainda não modelada) |
-| Disparo | Nível ≥ 80 % NR em 2 de 3 canais |
+| Disparo | Nível ≥ 80 % NR em 2 de 3 canais. O disparo por inventário é tratado em [carga_parcial.md](carga_parcial.md) |
 | Estado seguro | Água de alimentação isolada |
 | Tempo de resposta | 1 s entre voto válido e comando (código); o tempo de fechamento da válvula não está modelado |
 | Rearme | Manual, com trava |

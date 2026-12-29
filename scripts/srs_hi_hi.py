@@ -13,7 +13,7 @@ from aegis.plant import PlantParams, SteamGenerator
 from aegis.proof_test import (BOMBAS, MES, NA_PARADA, TRIMESTRAL, parcelas,
                               pfd_plano, proposta)
 from aegis.protection import ProtectionSystem
-from aegis.sensors import SensorFault, SensorRack
+from aegis.sensors import FlowRack, SensorFault, SensorRack
 from aegis.sil import TRANSMISSOR_CONS, VALVULA_CONS, sif_hi_hi
 from scripts.plotting import (AQUA, BLUE, INK2, ORANGE, RED, SURFACE,
                               apply_style, finish)
@@ -61,27 +61,41 @@ def sensibilidade():
     ]
 
 
-def pico(excesso, fechamento, vies=0.0, turbina=True, semente=7, dt=0.1):
+def ensaio(excesso, fechamento, vies=0.0, turbina=True, semente=7, dt=0.1,
+           carga=1.0, inventario=False, vies_agua=0.0, vies_vapor=0.0,
+           planta=None, duracao=400):
     """
-    Maior nivel real [% NR] apos um excesso de agua subito, a plena carga.
+    Excesso de agua subito [fracao da vazao nominal], a partir de `carga`.
     A agua cai em rampa ate zero em `fechamento` segundos apos o comando.
-    `vies` desloca a leitura dos tres canais.
+    `vies` desloca a leitura de nivel dos tres canais; `vies_agua` e
+    `vies_vapor`, as de vazao. Sem `inventario`, so o HI-HI de nivel atua.
     """
-    sg = SteamGenerator(PlantParams(u_max=3.0), dt)
+    sg = SteamGenerator(PlantParams(u_max=3.0, q0=carga, **(planta or {})), dt)
     rack = SensorRack(seed=semente, faults=[SensorFault("bias", 0.0, value=vies)] * 3)
-    rps, t0, vazao, maior = ProtectionSystem(dt=dt), None, None, 0.0
-    for i in range(int(400 / dt)):
+    flows = FlowRack(seed=semente + 200, faults=[
+        SensorFault("bias", 0.0, value=v) for v in [vies_agua] * 3 + [vies_vapor] * 3])
+    rps, t0, vazao = ProtectionSystem(dt=dt), None, None
+    t_, nivel, agua_ = [], [], []
+    for i in range(int(duracao / dt)):
         t = i * dt
-        s = rps.scan(rack.read(sg.NR, t), t)
+        vazoes = flows.read(sg.q_fw, sg.q_st, t) if inventario else ()
+        s = rps.scan(rack.read(sg.NR, t), t, *vazoes)
         if s.fw_isolated and t0 is None:
             t0, vazao = t, sg.q_fw
             sg.p.tau_valve = dt         # a rampa ja descreve o fechamento
         agua = None if t0 is None else vazao * max(0.0, 1 - (t - t0) / fechamento)
-        sg.step(1.0 + excesso, 0.05 if turbina and s.turbine_trip else 1.0, afw_flow=agua)
-        maior = max(maior, sg.NR)
+        sg.step(carga + excesso, 0.05 if turbina and s.turbine_trip else carga,
+                afw_flow=agua)
+        t_.append(sg.t), nivel.append(sg.NR), agua_.append(sg.m)
         if t0 is not None and t > t0 + fechamento + 60:
             break
-    return maior
+    return dict(t=np.array(t_), nivel=np.array(nivel), agua=np.array(agua_),
+                t_trip=t0, causa=rps.log[-1][1].split(" ->")[0] if t0 is not None else None)
+
+
+def pico(excesso, fechamento, vies=0.0, turbina=True, semente=7, dt=0.1):
+    """Maior nivel real [% NR] a plena carga, so com o HI-HI de nivel."""
+    return ensaio(excesso, fechamento, vies, turbina, semente, dt)["nivel"].max()
 
 
 def pior_pico(excesso, fechamento, vies=0.0):

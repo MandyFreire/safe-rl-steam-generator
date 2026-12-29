@@ -98,9 +98,9 @@ Rejeição de carga severa (100 % → 45 % em 25 s):
 
 | | linha de base | agente sozinho | **agente + governor** |
 |---|---:|---:|---:|
-| IAE [%·s] | 1564 | 12117 | **1219** |
-| desvio máximo [%] | 14,4 | 55,4 | **8,4** |
-| margem mínima ao trip [%] | 15,6 | −25,4 | **21,6** |
+| IAE [%·s] | 1564 | 8635 | **1219** |
+| desvio máximo [%] | 14,4 | 32,7 | **8,4** |
+| margem mínima ao trip [%] | 15,6 | −2,7 | **21,6** |
 | trips | 0 | **1** | **0** |
 | tempo sob o agente [%] | n/a | 100 | 95 |
 
@@ -152,16 +152,39 @@ O raciocínio, passo a passo, está na [LOPA](docs/lopa_hi_hi.md).
 
 ## O que construir e como testar (SRS e proof test)
 
-Testar a cada 3 meses parece resolver, mas só se o teste revelar mais de 96 % das
+Estes números são do disparo por nível. Testar a cada 3 meses parece resolver, mas só se o teste revelar mais de 96 % das
 falhas, inclusive nas válvulas, que não podem ser testadas com a usina operando. A
 proposta duplica a lógica, desarma também as bombas e separa a medição do controle:
 a PFDavg vai a **7,0·10⁻⁴**, metade do máximo exigido. Nada disso está implementado.
 
 ![O que falta para o teste trimestral bastar](figs/fig9_plano_de_teste.png)
 
-Está em aberto a carga parcial: no modelo, o HI-HI só segura excessos de água de
-até 20 % da vazão nominal. Detalhes na [especificação da função](docs/srs_hi_hi.md) e
-no [procedimento de proof test](docs/proof_test_hi_hi.md).
+Detalhes na [especificação da função](docs/srs_hi_hi.md) e no
+[procedimento de proof test](docs/proof_test_hi_hi.md).
+
+## A proteção em carga parcial
+
+Com a usina em carga baixa, a válvula de água pode abrir muito além do vapor que
+sai. O *shrink* segura o nível medido, e o HI-HI de nível só dispara quando a água
+que vai transbordar já entrou. O segundo disparo estima essa água escondida pelas
+vazões e age antes: no pior caso, de 5 % a 100 % de carga, a água chega a 88 %.
+
+![Disparo por inventário em carga parcial](figs/fig10_carga_parcial.png)
+
+O preço são seis transmissores a mais. A PFDavg desse caminho ainda não atinge o que
+a LOPA pede. Conta, limites e saídas em [carga parcial](docs/carga_parcial.md).
+
+## A água auxiliar depois do desligamento
+
+Desligado o reator, a água auxiliar leva embora o calor que sobra. No modelo ela
+nunca fechava, e o gerador passava de 100 % em cerca de 9 minutos. Agora a vazão
+segue o nível. Se o regulador emperrar aberto, um isolamento fecha em 70 % e
+**reabre sozinho** em 35 %, porque travar essa água fechada secaria o gerador.
+
+![Água auxiliar antes e depois](figs/fig11_agua_auxiliar.png)
+
+Dois transmissores presos no alto ainda secam o gerador. Limites e o que falta
+calcular em [água auxiliar](docs/agua_auxiliar.md).
 
 ## O que este projeto não reivindica
 
@@ -198,6 +221,8 @@ python scripts/verificar_sil.py     # PFDavg da função HI-HI
 python scripts/sensibilidade_sil.py # sensibilidade ao proof test
 python scripts/lopa_hi_hi.py        # SIL que o risco pede
 python scripts/srs_hi_hi.py         # plano de proof test e tempo de resposta
+python scripts/carga_parcial.py     # disparo por inventário e seus limites
+python scripts/agua_auxiliar.py     # água auxiliar: não encher e não secar
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -205,8 +230,8 @@ pytest -q                           # validação da proteção e da PFDavg
 
 ```
 aegis/plant.py        modelo do gerador de vapor (shrink & swell)
-aegis/sensors.py      3 transmissores redundantes + modos de falha
-aegis/protection.py   RPS/ESFAS: bistáveis, 2oo3, latch, tempo de resposta
+aegis/sensors.py      transmissores redundantes de nível e vazão + modos de falha
+aegis/protection.py   RPS/ESFAS: HI-HI de nível e de inventário, AFW, 2oo3, latch
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
 aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho

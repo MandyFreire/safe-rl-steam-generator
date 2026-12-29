@@ -15,11 +15,11 @@ Uso com stable-baselines3:
 import numpy as np
 
 from .plant import SteamGenerator, PlantParams
-from .sensors import SensorRack
+from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
 from .controllers import ThreeElement
 from .governor import SafetyGovernor, Envelope
-from .simulator import default_disturbance, sequence
+from .simulator import default_disturbance, sequence, vazao_afw
 
 try:                                  # opcional
     import gymnasium as gym
@@ -60,6 +60,7 @@ class SGLevelEnv(BASE):
         self.p = PlantParams()
         self.plant = SteamGenerator(self.p, self.dt)
         self.rack = SensorRack(seed=int(self.rng.integers(1e6)))
+        self.flows = FlowRack(seed=int(self.rng.integers(1e6)))
         self.rps = ProtectionSystem(TripSetpoints(), self.dt)
         self.base = ThreeElement(self.dt, 0.035, 0.0015, 0.20, sp=self.sp)
         self.gov = (SafetyGovernor(self.base, self.p, Envelope(), self.sp,
@@ -91,7 +92,8 @@ class SGLevelEnv(BASE):
         u_agent = float(np.clip(self.u + 0.05 * a, 0.0, 1.2))
 
         readings = self.rack.read(self.plant.NR, self.t)
-        s = self.rps.scan(readings, self.t)
+        s = self.rps.scan(readings, self.t,
+                          *self.flows.read(self.plant.q_fw, self.plant.q_st, self.t))
         load = 0.05 if (s.reactor_trip or s.turbine_trip) else self.load(self.t)
 
         vetoed = False
@@ -103,7 +105,7 @@ class SGLevelEnv(BASE):
         self.u = u
 
         self.plant.step(u, load, fw_isolated=s.fw_isolated,
-                        afw_flow=0.09 if s.afw_actuated else None,
+                        afw_flow=vazao_afw(s),
                         disturbance=self.dist(self.t))
         self.rate += self.dt / 2.0 * ((self.plant.NR - self._prev) / self.dt - self.rate)
         self._prev = self.plant.NR
