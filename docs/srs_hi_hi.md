@@ -141,7 +141,7 @@ A última linha é a lição do proof test: **uma falha que nenhum teste procura
 
 ## 8. O que falta
 
-- **Água auxiliar.** O HI-HI não fecha a AFW, de propósito: ela resfria o reator e não pode ficar travada. Quem evita o enchimento é uma função separada, já no código, com regulador e isolamento em 70 % ([detalhes](agua_auxiliar.md)). Falta uma LOPA dela, para os dois riscos: encher e secar.
+- **Água auxiliar.** O HI-HI não fecha a AFW, de propósito: ela resfria o reator e não pode ficar travada. Quem evita o enchimento é uma função separada, já no código, com regulador e isolamento em 70 % ([detalhes](agua_auxiliar.md)). A falta dela está na [LOPA da falta de água](lopa_falta_de_agua.md); o risco de encher ainda não foi calculado.
 - **Implementar.** Medição de nível separada, lógica duplicada, desarme das bombas e bypass não estão no código.
 - **PFDavg em carga parcial.** O disparo por inventário evita o transbordamento, mas falha mais do que a LOPA admite. É preciso escolher entre testar mais, trocar os transmissores ou medir quanto das demandas vem em carga parcial.
 - **Acesso aos transmissores.** Os 90 % supõem que se possa testar o transmissor com a usina operando. Na especificação padrão da NRC, os canais são comparados a cada 12 h, testados eletronicamente a cada 184 dias, e calibrados a cada 18 meses [3]. Se só a parte eletrônica for testada em operação, a cobertura cai, e a conta precisa ser refeita. O mínimo que ainda atende é 43 %, ou 84 % com dados conservadores.

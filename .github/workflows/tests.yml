@@ -32,3 +32,5 @@ jobs:
         run: python scripts/agua_auxiliar.py
       - name: falta de agua principal
         run: python scripts/falta_agua.py
+      - name: LOPA e PFDavg da falta de agua
+        run: python scripts/lopa_falta_agua.py

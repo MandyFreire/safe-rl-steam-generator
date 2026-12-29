@@ -199,6 +199,18 @@ Se as vazões errarem 10 %, a água ainda passa do fundo da faixa, e uma queda
 brusca de carga pode desligar o reator sem motivo. A explicação passo a passo está
 em [falta de água](docs/falta_de_agua.md).
 
+## LOPA e PFDavg da falta de água, passo a passo
+
+Um guia de estudo que ensina as duas contas, com cada número marcado como fonte ou
+premissa, e exercícios com resposta. O risco pede PFDavg de até **6,8·10⁻⁵** (faixa de
+SIL 4), e a função atual tem **1,3·10⁻²** (faixa de SIL 1). Testar mais não resolve: só a
+água auxiliar, com um trem, já passa do permitido em 64 vezes.
+
+![Nenhuma melhoria sozinha chega ao alvo](figs/fig14_caminho_ate_o_alvo.png)
+
+A saída é a das usinas reais, várias camadas independentes. Está tudo no
+[guia](docs/lopa_falta_de_agua.md).
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -237,6 +249,7 @@ python scripts/srs_hi_hi.py         # plano de proof test e tempo de resposta
 python scripts/carga_parcial.py     # disparo por inventário e seus limites
 python scripts/agua_auxiliar.py     # água auxiliar: não encher e não secar
 python scripts/falta_agua.py        # falta de água principal e disparos falsos
+python scripts/lopa_falta_agua.py   # LOPA e PFDavg da falta de água
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -248,6 +261,7 @@ aegis/sensors.py      transmissores redundantes de nível e vazão + modos de fa
 aegis/protection.py   RPS/ESFAS: disparos por nível e inventário, AFW, 2oo3, latch
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
+aegis/lopa_falta_agua.py  LOPA e PFDavg da falta de água
 aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
