@@ -36,6 +36,8 @@ São dois testes que se completam:
 | 5 | Abrir as linhas de impulso e observar a resposta | A leitura volta em segundos ao valor dos outros canais | Linha entupida ou válvula deixada fechada |
 | 6 | Segunda pessoa confere válvulas do manifold, limite de disparo e bypass removido | Tudo na posição normal | Erro deixado pelo próprio teste |
 
+Os transmissores de vazão de água e de vapor, usados no disparo por inventário, passam pelos mesmos passos, com duas diferenças. No passo 1, a carga estável permite comparar também água com vapor: a diferença deve ficar em até 10 % da vazão nominal. No passo 4, o canal vota quando o inventário previsto chega a 85 %, e não quando a vazão chega a um valor fixo.
+
 O passo 5 é fácil de esquecer: um transmissor bem calibrado com a linha fechada passa nos passos 3 e 4 e não mede nada.
 
 ### Lógica (um controlador por vez, a cada 3 meses)
@@ -44,6 +46,7 @@ O passo 5 é fácil de esquecer: um transmissor bem calibrado com a linha fechad
 |---|---|---|---|
 | 7 | Confirmar que o outro controlador está em serviço e pôr este em teste, com as saídas bloqueadas | Bloqueio alarmado | Teste sem proteção |
 | 8 | Simular cada par de canais acima de 80 %: AB, AC e BC | Comando nos três casos | Votação errada, entrada morta |
+| 8a | Com o nível em 50 %, simular em cada par de canais água em 120 % e vapor em 40 % da vazão nominal | Comando nos três casos | Disparo por inventário inoperante |
 | 9 | Simular cada canal sozinho: A, B e C | Nenhum comando | Votação que virou 1oo3 |
 | 10 | Medir o tempo entre o voto e o comando | 1,0 s, com tolerância de 0,2 s | Atraso, ciclo lento |
 | 11 | Baixar os sinais para 50 % | O comando **continua** até o rearme manual | Trava inoperante |
@@ -96,7 +99,7 @@ O passo 8 também não é detalhe. A NOG 070 atribui a vazamento cerca de 15 % d
 
 ## O que já é testado no código
 
-Parte dos passos 8 a 11 tem equivalente em `tests/test_protection.py`. No HI-HI, ele verifica um dos três pares de canais. O canal sozinho, o tempo de 1 s e a trava são verificados no LO-LO, que usa a mesma lógica. É teste de software: não substitui o proof test, porque não vê sensor, fiação, saída nem válvula.
+Parte dos passos 8 a 11 tem equivalente em `tests/test_protection.py`. No HI-HI de nível, ele verifica um dos três pares de canais. No de inventário, `tests/test_carga_parcial.py` verifica os três pares, cada canal sozinho, o tempo de 1 s e a perda de sinal. No nível, o canal sozinho, o tempo de 1 s e a trava são verificados no LO-LO, que usa a mesma lógica. É teste de software: não substitui o proof test, porque não vê sensor, fiação, saída nem válvula.
 
 ## Fonte
 

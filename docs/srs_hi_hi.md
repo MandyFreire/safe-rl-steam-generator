@@ -2,7 +2,7 @@
 
 > Exercício de estudo. Nada aqui certifica nem reivindica SIL para uma planta real.
 
-**Testar a cada 3 meses não basta sozinho. Para chegar à PFDavg de 1,4·10⁻³ que a LOPA pede, a proposta também duplica a lógica, acrescenta o desarme das bombas e separa a medição do controle. Com isso, a PFDavg fica em 7,0·10⁻⁴.**
+**Testar a cada 3 meses não basta sozinho. Para chegar à PFDavg de 1,4·10⁻³ que a LOPA pede, a proposta também duplica a lógica, acrescenta o desarme das bombas e separa a medição do controle. Com isso, a PFDavg fica em 7,0·10⁻⁴ para o disparo por nível. O disparo por inventário, que cobre a carga parcial, fica em 1,7·10⁻³ e ainda não atende.**
 
 A [LOPA](lopa_hi_hi.md) disse quanto a função pode falhar. A [verificação de SIL](verificacao_sil.md) disse quanto ela falha. A SRS (*safety requirements specification*) junta as duas e diz **o que construir e como provar que funciona**. Quem projeta, testa e opera trabalha a partir dela.
 
@@ -10,7 +10,9 @@ O que está marcado como **proposto** ainda não existe no código do AEGIS.
 
 ## 1. A função em uma frase
 
-Quando 2 de 3 transmissores de nível indicarem 80 % ou mais, **parar a água de alimentação** antes que o nível real chegue a 100 %.
+Quando 2 de 3 canais indicarem **nível** de 80 % ou mais, ou **inventário previsto** de 85 % ou mais, **parar a água de alimentação** antes que o nível real chegue a 100 %.
+
+O inventário previsto é o nível que restará depois de fechar as válvulas. Ele existe para a carga parcial, e a conta está em [carga_parcial.md](carga_parcial.md).
 
 | Item | Requisito | Situação |
 |---|---|---|
@@ -18,7 +20,8 @@ Quando 2 de 3 transmissores de nível indicarem 80 % ou mais, **parar a água de
 | Demanda | 0,13 por ano (baixa demanda) | LOPA |
 | Integridade | **SIL 2 e PFDavg ≤ 1,4·10⁻³** | LOPA |
 | Estado seguro | Água de alimentação parada; o rearme é manual | No código |
-| Disparo | Nível ≥ 80 % em 2 de 3 canais | No código |
+| Disparo por nível | ≥ 80 % em 2 de 3 canais | No código |
+| Disparo por inventário | ≥ 85 % em 2 de 3 canais | No código; o valor de 85 % é proposto |
 | Trip da turbina | Continua no HI-HI, mas não conta na PFDavg | No código |
 
 A especificação traz o SIL **e** a PFD porque a faixa de SIL 2 cobre um fator de 10: a função de hoje está na faixa e mesmo assim não cumpre o alvo.
@@ -42,12 +45,13 @@ As linhas de baixo mostram a saída. A lógica duplicada resolve a maior parcela
 | Parte | Hoje | Exigido | Situação |
 |---|---|---|---|
 | Transmissores da proteção | 3, em 2oo3, também usados pelo controle | 3, em 2oo3, **exclusivos da proteção** | Proposto |
+| Transmissores de vazão da proteção | 3 de água e 3 de vapor, em 2oo3 | Igual, exclusivos da proteção | No código |
 | Medição do controle | A mesma da proteção | Transmissores próprios | Proposto |
 | Lógica | 1 controlador (1oo1) | 2 controladores, basta um (**1oo2**) | Proposto |
 | Válvulas de isolamento | 2 em série, basta uma (1oo2) | Igual | Premissa do cálculo |
 | Bombas de alimentação | Sem ação do HI-HI | Desarme das duas bombas | Proposto |
 
-A PFDavg da proposta:
+A PFDavg da proposta, para o disparo por nível:
 
 | Parte | Teste | PFDavg |
 |---|---|---:|
@@ -56,7 +60,9 @@ A PFDavg da proposta:
 | Válvulas e bombas | parada anual | 0,9·10⁻⁴ |
 | **Total** | | **7,0·10⁻⁴** |
 
-A conta dá metade do valor exigido. A folga é intencional: cobre dados piores que os usados (seção 7).
+**O disparo por inventário não cumpre o alvo com esse plano.** Cada canal dele precisa de três transmissores (nível, água e vapor), e a PFDavg vai a 1,7·10⁻³. As saídas estão em [carga_parcial.md](carga_parcial.md#4-o-que-muda-na-pfdavg).
+
+No disparo por nível, a conta dá metade do valor exigido. A folga é intencional: cobre dados piores que os usados (seção 7).
 
 A PFDavg cairia na faixa de SIL 3. **Isso não torna a função SIL 3**: faltam tolerância a falhas, capacidade sistemática e tudo o que a conta não mede.
 
@@ -80,11 +86,14 @@ O nível continua subindo depois do disparo, por isso o fechamento tem prazo.
 |---|---:|
 | Votação válida até o comando | 1 s (no código) |
 | Comando até as válvulas fechadas | **5 s** (proposto) |
-| Erro total da leitura, para baixo | 2 % de nível (proposto) |
+| Erro total da leitura de nível, para baixo | 2 % de nível (proposto) |
+| Erro somado das vazões de água e de vapor | 10 % da vazão nominal (proposto) |
 
-Com esses limites, a plena carga, o modelo chega a 97,8 % no pior caso com 20 % de excesso de água. É o maior excesso possível a plena carga, com a válvula de controle toda aberta. Para comparar, a especificação padrão da NRC usa 7 s para as válvulas [1].
+Só com o disparo por nível, a plena carga, o modelo chega a 97,8 % no pior caso com 20 % de excesso de água. É o maior excesso possível a plena carga, com a válvula de controle toda aberta. Para comparar, a especificação padrão da NRC usa 7 s para as válvulas [1].
 
-> **Pendência aberta.** Com 30 % de excesso, o nível passa de 100 % (103,3 %). Isso é possível em carga parcial: a 70 % de carga, a válvula toda aberta dá 50 % de excesso, e nem fechar em 3 s resolve. O *shrink* esconde a água: o nível medido só sobe depois que ela já entrou. A LOPA considerou o HI-HI eficaz; **no modelo, isso só está demonstrado para excessos de até 20 %.** Os caminhos a estudar são um limite de abertura da válvula por carga ou um disparo por diferença entre água e vapor.
+**Em carga parcial, o nível sozinho não serve.** A 70 % de carga, a válvula toda aberta dá 50 % de excesso, e nem fechar em 3 s resolve. Abaixo de 20 % de carga, o disparo por nível nem acontece no modelo. O *shrink* esconde a água: o nível só sobe depois que ela já entrou.
+
+O disparo por inventário corrige isso. Com a válvula toda aberta, de 5 % a 100 % de carga, o pior caso fica em 88,4 %. A explicação e os limites estão em [carga_parcial.md](carga_parcial.md).
 
 O critério de 100 % é o topo da faixa de medição, não o transbordamento. Ele é conservador, mas a folga até a linha de vapor não está no modelo.
 
@@ -93,7 +102,7 @@ O critério de 100 % é o topo da faixa de medição, não o transbordamento. El
 | Situação | Requisito (proposto, salvo indicação) |
 |---|---|
 | Perda de energia ou de ar | As válvulas fecham (desenergiza para atuar) |
-| Transmissor com falha detectada | O canal vai para a posição de trip; bastam 1 de 2 dos outros |
+| Transmissor com falha detectada | O canal vai para a posição de trip; bastam 1 de 2 dos outros. No código, vale para a perda de sinal no disparo por inventário |
 | Um controlador com falha detectada | O outro mantém a função; alarme na sala de controle |
 | Prazo de reparo | 24 h; depois disso, levar a planta ao estado seguro |
 | Bypass | Um canal ou um controlador por vez, com chave, alarme e registro; nunca os dois controladores |
@@ -106,7 +115,7 @@ Hoje o rearme no código não confere o nível: `manual_reset()` limpa o trip em
 
 ## 7. O proof test
 
-O passo a passo está no [procedimento de proof test](proof_test_hi_hi.md). A SRS fixa o que ele precisa garantir:
+O passo a passo está no [procedimento de proof test](proof_test_hi_hi.md). A SRS fixa o que ele precisa garantir. Os números desta seção são do disparo por nível:
 
 | Teste | Intervalo | O que precisa revelar |
 |---|---|---|
@@ -132,8 +141,9 @@ A última linha é a lição do proof test: **uma falha que nenhum teste procura
 
 ## 8. O que falta
 
-- **Implementar.** Medição separada, lógica duplicada, desarme das bombas e bypass não estão no código.
-- **Carga parcial.** É a pendência da seção 5.
+- **Água auxiliar.** O isolamento do HI-HI não fecha a AFW. Depois de um LO-LO, ela enche o gerador sem limite no modelo ([detalhes](carga_parcial.md#um-problema-vizinho-a-água-auxiliar)).
+- **Implementar.** Medição de nível separada, lógica duplicada, desarme das bombas e bypass não estão no código.
+- **PFDavg em carga parcial.** O disparo por inventário evita o transbordamento, mas falha mais do que a LOPA admite. É preciso escolher entre testar mais, trocar os transmissores ou medir quanto das demandas vem em carga parcial.
 - **Acesso aos transmissores.** Os 90 % supõem que se possa testar o transmissor com a usina operando. Na especificação padrão da NRC, os canais são comparados a cada 12 h, testados eletronicamente a cada 184 dias, e calibrados a cada 18 meses [3]. Se só a parte eletrônica for testada em operação, a cobertura cai, e a conta precisa ser refeita. O mínimo que ainda atende é 43 %, ou 84 % com dados conservadores.
 - **Capacidade sistemática.** O código não foi desenvolvido segundo a IEC 61508-3.
 - **Valores propostos.** Os números marcados como propostos são escolhas deste exercício. Numa planta, vêm do projeto e dos fabricantes.
@@ -159,6 +169,7 @@ A IEC 61511-1 lista o conteúdo da SRS na cláusula 10.3. A lista foi lida por m
 
 ```bash
 python scripts/srs_hi_hi.py            # tabelas e figura
+python scripts/carga_parcial.py        # disparo por inventário
 pytest -q tests/test_proof_test.py     # inclui os requisitos desta SRS
 ```
 

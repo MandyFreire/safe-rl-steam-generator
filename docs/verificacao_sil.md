@@ -6,6 +6,8 @@
 
 A função fecha a água de alimentação quando o nível do gerador de vapor fica muito alto. Definição, dados e fontes estão em [sif_hi_hi.md](sif_hi_hi.md).
 
+Esta conta é do disparo por nível. O disparo por inventário, que atua em carga parcial, usa mais transmissores e tem PFDavg de 1,0·10⁻², na faixa de SIL 1: ver [carga_parcial.md](carga_parcial.md#4-o-que-muda-na-pfdavg).
+
 ## Caso base
 
 | Parte | Votação | PFDavg | Peso |
