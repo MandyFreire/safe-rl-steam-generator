@@ -4,6 +4,8 @@
 
 **O risco pede PFDavg de até 6,8·10⁻⁵, na faixa de SIL 4. A função que existe tem 1,3·10⁻², na faixa de SIL 1, e falha 198 vezes mais do que poderia. Testar com mais frequência não resolve. O caminho é dividir o trabalho entre camadas independentes, como as usinas reais fazem.**
 
+> **O que veio depois.** Este guia registra a função como ela era e o alvo de 10⁻⁵ por ano. O alvo desta função passou depois a 10⁻⁴, e o projeto foi melhorado até a faixa de SIL 3. O caminho está no [histórico](historico_sil_falta_de_agua.md).
+
 Este texto ensina a fazer as duas contas. A LOPA responde **quanto a função pode falhar**. A PFDavg responde **quanto ela falha**. Cada conta pode ser refeita com uma calculadora, e há [exercícios com resposta](#exercícios) no fim.
 
 ## Como ler os números
@@ -389,7 +391,7 @@ A conta agora separa os dois ramos, porque o *feed and bleed* só entra em um de
 
 ![Nenhuma melhoria sozinha chega ao alvo](../figs/fig14_caminho_ate_o_alvo.png)
 
-**Só o conjunto completo chega, e com pouca folga.** Nada disso está no código.
+**Só o conjunto completo chega, e com pouca folga.** O segundo disparo, um segundo trem e a medição separada foram simulados depois, com outro alvo: veja [do SIL 1 à faixa de SIL 3](historico_sil_falta_de_agua.md).
 
 **O segundo disparo não é invenção daqui.** A regra 10 CFR 50.62 dos EUA obriga toda usina PWR a ter um equipamento diverso e independente do sistema de desligamento, que aciona a água auxiliar e o trip da turbina. Para os projetos Combustion Engineering e Babcock & Wilcox, exige também um segundo sistema de desligamento, diverso [9].
 

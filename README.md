@@ -211,6 +211,20 @@ SIL 4), e a função atual tem **1,3·10⁻²** (faixa de SIL 1). Testar mais n�
 A saída é a das usinas reais, várias camadas independentes. Está tudo no
 [guia](docs/lopa_falta_de_agua.md).
 
+## Falta de água: do SIL 1 à faixa de SIL 3
+
+O SIL 4 pedido pela LOPA ficou para depois. Por decisão de projeto, o risco aceito desta
+função subiu de 10⁻⁵ para 10⁻⁴ por ano, o que pede SIL 3. Isso não a deixou mais segura, e
+ela continuava 20 vezes acima do máximo. O que resolveu foi mudar o projeto: um segundo
+disparo, diverso e independente, dois trens de água auxiliar e medições separadas. A PFDavg
+foi de 1,35·10⁻² para **3,3·10⁻⁴**, metade do máximo.
+
+![Os casos testados](figs/fig15_casos_sil3.png)
+
+Os onze casos, inclusive os que não atenderam, estão no
+[histórico](docs/historico_sil_falta_de_agua.md). A arquitetura nova roda com
+`run(..., dupla=True)`; os demais resultados deste README usam a original.
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -250,6 +264,7 @@ python scripts/carga_parcial.py     # disparo por inventário e seus limites
 python scripts/agua_auxiliar.py     # água auxiliar: não encher e não secar
 python scripts/falta_agua.py        # falta de água principal e disparos falsos
 python scripts/lopa_falta_agua.py   # LOPA e PFDavg da falta de água
+python scripts/falta_agua_sil3.py   # casos testados até a faixa de SIL 3
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -262,6 +277,8 @@ aegis/protection.py   RPS/ESFAS: disparos por nível e inventário, AFW, 2oo3, l
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
 aegis/lopa_falta_agua.py  LOPA e PFDavg da falta de água
+aegis/falta_agua_sil3.py  casos testados até a faixa de SIL 3
+aegis/protecao_dupla.py   dois disparos independentes e dois trens de AFW
 aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
