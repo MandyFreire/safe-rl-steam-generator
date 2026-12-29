@@ -21,7 +21,7 @@ O código também comanda o trip da turbina no HI-HI. Ele fica **fora** deste c�
 
 ## Alvo e modo de operação
 
-- **SIL 2** em baixa demanda: 10⁻³ ≤ PFDavg < 10⁻² [1]. O alvo é uma escolha do projeto, não o resultado de uma análise de risco.
+- **SIL 2** em baixa demanda: 10⁻³ ≤ PFDavg < 10⁻² [1]. O alvo foi adotado antes da análise de risco; a [LOPA](lopa_hi_hi.md) confirmou o SIL 2, com PFDavg de até 1,4·10⁻³.
 - Baixa demanda: no máximo uma demanda por ano (premissa).
 
 ## Dados de falha

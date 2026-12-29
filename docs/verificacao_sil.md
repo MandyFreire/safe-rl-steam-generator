@@ -56,9 +56,9 @@ A cobertura parcial foi aplicada por igual a todos os componentes. É uma simpli
 |---|---|
 | Tolerância a falhas de hardware | Atende ao mínimo para SIL 2 em baixa demanda (0), pela rota 2H |
 | Capacidade sistemática | Não demonstrada: o código não foi desenvolvido segundo a IEC 61508-3 |
-| Independência | Não demonstrada: os mesmos transmissores alimentam o controle e a proteção |
+| Independência | Não atendida: os mesmos transmissores alimentam o controle e a proteção ([efeito no risco](lopa_hi_hi.md#o-problema-que-o-sil-não-resolve)) |
 | Dados para a aplicação | Vêm de óleo e gás, não de usina nuclear |
-| SIL alvo | Escolhido para o exercício, sem análise de risco |
+| SIL alvo | SIL 2, confirmado depois pela [LOPA](lopa_hi_hi.md). Ela pede PFDavg de até 1,4·10⁻³, que o caso base não atinge |
 
 Também ficaram fora o trip da turbina, o tempo de fechamento das válvulas e a indisponibilidade durante o reparo.
 
