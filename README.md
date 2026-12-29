@@ -125,6 +125,19 @@ Um transmissor em deriva, três arquiteturas:
 A votação protege contra o trip espúrio. Ela **não** protege contra a
 agregação errada na camada de controle.
 
+## Verificação de SIL da função HI-HI
+
+Quanto a proteção pode falhar quando for chamada? Para o isolamento da água por
+nível muito alto (transmissores 2oo3, lógica 1oo1, válvulas 1oo2), com dados
+públicos de falha e teste anual, a PFDavg é **5,5·10⁻³**, na faixa de SIL 2.
+
+![PFDavg contra o intervalo de proof test](figs/fig5_intervalo_teste.png)
+
+O intervalo pode ir até 20 meses, mas só se o teste revelar todas as falhas. Com
+cobertura de 80 %, a função sai da faixa em qualquer intervalo. É um exercício de
+cálculo, não uma demonstração de SIL: [relatório](docs/verificacao_sil.md) e
+[premissas e fontes](docs/sif_hi_hi.md).
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -156,7 +169,9 @@ agregação errada na camada de controle.
 pip install -r requirements.txt
 python scripts/run_scenarios.py     # métricas + figuras em figs/
 python scripts/robustez_modelo.py   # de onde vem o ganho e onde a garantia falha
-pytest -q                           # 14 casos de validação da proteção
+python scripts/verificar_sil.py     # PFDavg da função HI-HI
+python scripts/sensibilidade_sil.py # sensibilidade ao proof test
+pytest -q                           # validação da proteção e da PFDavg
 ```
 
 ## Estrutura
@@ -165,12 +180,13 @@ pytest -q                           # 14 casos de validação da proteção
 aegis/plant.py        modelo do gerador de vapor (shrink & swell)
 aegis/sensors.py      3 transmissores redundantes + modos de falha
 aegis/protection.py   RPS/ESFAS: bistáveis, 2oo3, latch, tempo de resposta
+aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
 aegis/env.py          ambiente Gymnasium com o governor no laço (shielded RL)
 aegis/simulator.py    laço de simulação e perfis de carga
-scripts/              campanha de cenários e teste de robustez
-tests/                a camada de proteção testada como uma SIF
+scripts/              campanha de cenários, robustez e sensibilidade da PFDavg
+tests/                a camada de proteção testada como uma SIF; PFDavg conferida
 ```
 
 ## Próximos passos
