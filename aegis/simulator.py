@@ -6,6 +6,14 @@ from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
 
 
+VAZAO_AFW = 0.09        # capacidade da agua auxiliar [fracao da vazao nominal]
+
+
+def vazao_afw(s):
+    """Vazao de AFW imposta a planta; None enquanto ela nao atuou."""
+    return VAZAO_AFW * s.afw_abertura if s.afw_actuated else None
+
+
 def default_disturbance(rng):
     """Desbalanco nao medido: purga intermitente + deriva lenta de temperatura
     da agua de alimentacao. E o que impede o feedforward de ser perfeito -
@@ -60,7 +68,7 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         vazoes = flows.read(plant.q_fw, plant.q_st, t) if flows else ()
         s = rps.scan(readings, t, *vazoes)
         load_demand = 0.05 if s.reactor_trip or s.turbine_trip else load(t)
-        afw = 0.09 if s.afw_actuated else None
+        afw = vazao_afw(s)
 
         q_st_meas += dt / 8.0 * (plant.q_st - q_st_meas)
         q_st_meas_n = q_st_meas + rng.normal(0.0, 0.006)
@@ -84,6 +92,7 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         rec["alarm"][i], rec["on_agent"][i] = (s.lo_alarm or s.hi_alarm), on_agent
 
     rec["trip_log"] = rps.log
+    rec["afw_log"] = rps.afw_log
     if governor:
         rec["interventions"] = governor.interventions
         rec["agent_share"] = 100.0 * governor.time_on_agent / duration

@@ -19,7 +19,7 @@ from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
 from .controllers import ThreeElement
 from .governor import SafetyGovernor, Envelope
-from .simulator import default_disturbance, sequence
+from .simulator import default_disturbance, sequence, vazao_afw
 
 try:                                  # opcional
     import gymnasium as gym
@@ -105,7 +105,7 @@ class SGLevelEnv(BASE):
         self.u = u
 
         self.plant.step(u, load, fw_isolated=s.fw_isolated,
-                        afw_flow=0.09 if s.afw_actuated else None,
+                        afw_flow=vazao_afw(s),
                         disturbance=self.dist(self.t))
         self.rate += self.dt / 2.0 * ((self.plant.NR - self._prev) / self.dt - self.rate)
         self._prev = self.plant.NR
