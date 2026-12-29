@@ -32,12 +32,13 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         voting="2oo3", governor=None, seed=7, sp=50.0, params=None,
         disturbance=None, meas_noise=0.25, aggregate="median",
         disparo_inventario=True, faults_vazao=None, dupla=False,
-        faults_a=None, faults_b=None):
+        faults_a=None, faults_b=None, trens=(1.0, 1.0)):
     """
     dupla: protecao com dois disparos e dois trens de AFW, cada sistema com os
     seus transmissores. Ai `faults` vale so para os transmissores do controle;
     faults_a e faults_b, para os da protecao. False repete a arquitetura
     original, em que controle e protecao leem os mesmos tres.
+    trens: capacidade de cada trem de AFW da protecao dupla, dois ou tres.
     """
     if dupla and (not disparo_inventario or voting != "2oo3"):
         raise ValueError("a protecao dupla usa inventario e 2oo3")
@@ -47,7 +48,7 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
     flows = FlowRack(seed=seed + 200, faults=faults_vazao) if disparo_inventario else None
     rng = np.random.default_rng(seed + 100)
     dist = disturbance if disturbance is not None else default_disturbance(rng)
-    rps = (ProtecaoDupla(TripSetpoints(), dt) if dupla
+    rps = (ProtecaoDupla(TripSetpoints(), dt, trens=trens) if dupla
            else ProtectionSystem(TripSetpoints(), dt, voting=voting))
     if dupla:
         nivel_a = SensorRack(seed=seed + 300, noise=meas_noise, faults=faults_a)

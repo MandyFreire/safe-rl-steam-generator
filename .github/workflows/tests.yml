@@ -36,3 +36,5 @@ jobs:
         run: python scripts/lopa_falta_agua.py
       - name: falta de agua, casos ate a faixa de SIL 3
         run: python scripts/falta_agua_sil3.py
+      - name: falta de agua, casos com o alvo original
+        run: python scripts/falta_agua_sil4.py

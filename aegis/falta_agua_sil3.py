@@ -50,6 +50,7 @@ class Caso:
     beta: float = BETA_DIVERSO
     transmissor: Componente = TRANSMISSOR
     quatro_canais: bool = False         # sensores 2oo4
+    logica_diverso: str = "1oo1"
 
     def _principal(self, t):
         q = 0.0
@@ -66,7 +67,8 @@ class Caso:
         """O diverso tem a arquitetura que a funcao tem hoje, com pecas proprias."""
         h = self.diverso.exposicao(t)
         return sum(pfd_no_tempo(s, h) for s in
-                   sif_falta_agua(transmissor=self.transmissor).subsistemas)
+                   sif_falta_agua(logica=self.logica_diverso,
+                                  transmissor=self.transmissor).subsistemas)
 
     def disparos(self) -> Tuple[float, float, float]:
         """
@@ -80,6 +82,19 @@ class Caso:
         q2 = self._segundo(t)
         juntos = q1 * q2 + self.beta * q1
         return float(q1.mean()), float(q2.mean()), float(juntos.mean())
+
+    @property
+    def sem_agua(self) -> float:
+        """Chance de faltar resfriamento mesmo com o disparo feito."""
+        return self.afw
+
+    @property
+    def um_trem_so(self) -> float:
+        """
+        Chance de faltar agua quando um dos sistemas falhou e fechou o seu trem.
+        Nao entrou na etapa do SIL 3; ver aegis/falta_agua_sil4.py.
+        """
+        return 0.0
 
     @property
     def pfd(self) -> float:
@@ -152,13 +167,14 @@ def dano_total(caso: Caso, separada: bool = True) -> float:
 
 
 # ------------------------------ conferencia -------------------------------
-def sorteio(n: int = 4_000_000, semente: int = 1) -> Tuple[float, float]:
+def sorteio(n: int = 4_000_000, semente: int = 1,
+            caso: Optional[Caso] = None) -> Tuple[float, float]:
     """
-    Sorteia n demandas contra o caso escolhido: (fracao de falhas, erro padrao).
+    Sorteia n demandas contra um caso (sem caso, o escolhido): (fracao de falhas, erro padrao).
     Nao usa formula de votacao: sorteia cada canal quebrado e conta os votos.
     """
     rng = np.random.default_rng(semente)
-    e, falhas, feitas = ESCOLHIDO, 0, 0
+    e, falhas, feitas = caso or ESCOLHIDO, 0, 0
     while feitas < n:
         k = min(500_000, n - feitas)
         t = rng.uniform(0.0, 12 * MES, k)
@@ -184,8 +200,12 @@ def sorteio(n: int = 4_000_000, semente: int = 1) -> Tuple[float, float]:
             return fora
 
         a = sistema(e.logica, e.plano.exposicao(t))
-        b = sistema("1oo1", e.diverso.exposicao(t)) | (rng.random(k) < e.beta)
-        falhas += int(((a & b) | (rng.random(k) < e.afw)).sum())
+        b_so = sistema(e.logica_diverso, e.diverso.exposicao(t))
+        b = b_so | (rng.random(k) < e.beta)     # a parte comum so vale junto com A
+        falta = (a & b) | (rng.random(k) < e.sem_agua)
+        if e.um_trem_so:
+            falta |= (a | b_so) & (rng.random(k) < e.um_trem_so)
+        falhas += int(falta.sum())
         feitas += k
     q = falhas / n
     return q, float(np.sqrt(q * (1 - q) / n))

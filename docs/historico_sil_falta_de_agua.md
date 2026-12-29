@@ -4,6 +4,10 @@
 
 **A função de falta de água agora tem PFDavg de 3,3·10⁻⁴, na faixa de SIL 3 e com metade do máximo permitido. Duas coisas mudaram, e elas não são iguais: o risco aceito subiu de 10⁻⁵ para 10⁻⁴ por ano, o que não deixa nada mais seguro, e o projeto melhorou 41 vezes, o que deixa.**
 
+**Depois desta etapa,** o projeto voltou ao alvo original de 10⁻⁵ e coube nele por camadas, sem virar uma função SIL 4. Está em [De volta ao alvo original](falta_de_agua_sil4.md).
+
+**Correção posterior:** a conta desta etapa não incluía o trem de água auxiliar que fecha junto com o sistema que falhou. Com ele, a PFDavg vai de 3,3·10⁻⁴ a 3,8·10⁻⁴, e o dano, de 5,9·10⁻⁵ a 6,7·10⁻⁵. O projeto escolhido continua atendendo a esta etapa, mas o caso 10 deixa de atender (1,1·10⁻⁴). Os números abaixo são os originais.
+
 Este é o registro do caminho, com os casos que não deram certo. O método das contas está no [guia da LOPA e da PFDavg](lopa_falta_de_agua.md).
 
 ## 1. A história em ordem
@@ -15,7 +19,7 @@ Este é o registro do caminho, com os casos que não deram certo. O método das 
 | 3 | 29/12/2026 | A [LOPA](lopa_falta_de_agua.md), com risco aceito de 10⁻⁵ por ano, pediu **SIL 4**. A função estava na faixa de **SIL 1** | 6,8·10⁻⁵ | 1,35·10⁻² |
 | 4 | 29/12/2026 | **Decisão de projeto:** aceitar 10⁻⁴ por ano. O risco passa a pedir **SIL 3**. A função continuava 20 vezes acima do máximo | 6,8·10⁻⁴ | 1,35·10⁻² |
 | 5 | 29/12/2026 | Onze casos testados. O escolhido tem segundo disparo, dois trens de água auxiliar e medições separadas | 6,8·10⁻⁴ | **3,3·10⁻⁴** |
-| 6 | Próxima etapa | Estudar o SIL 4, voltando a 10⁻⁵ | 6,8·10⁻⁵ | em aberto |
+| 6 | 29/12/2026 | **De volta a 10⁻⁵ por ano.** Mais dez casos. O [risco coube no alvo](falta_de_agua_sil4.md) (5,8·10⁻⁶ por ano) com três trens, *feed and bleed* e três tipos de medição. A função sozinha segue na faixa de SIL 3 | 6,8·10⁻⁵ | 1,1·10⁻⁴ |
 
 O SIL 2 que aparece em outros documentos é de **outra função**, a de [nível muito alto](verificacao_sil.md). O alvo dela continua em 10⁻⁵ por ano.
 
@@ -192,7 +196,7 @@ Nas quatro manobras bruscas sem defeito, em dois ensaios cada, não houve deslig
 - **Apoio não incluído.** O dado do INL supõe energia e sistemas de apoio disponíveis. Dois trens ligados à mesma energia não seriam independentes.
 - **As fontes do INL e da NRC** foram lidas no texto extraído das páginas publicadas. Confira nos links antes de citar.
 
-## 9. O que falta para o SIL 4
+## 9. O que faltava para o SIL 4
 
 O alvo original é 1,0·10⁻⁵ por ano, e o projeto está em 5,9·10⁻⁵:
 
@@ -203,6 +207,8 @@ O alvo original é 1,0·10⁻⁵ por ano, e o projeto está em 5,9·10⁻⁵:
 | Os dois disparos juntos | 0,8·10⁻⁵ | 13 % |
 
 A ordem de ataque sai da tabela: primeiro a água auxiliar (terceiro trem e *feed and bleed*), depois a medição do controle. Os dois disparos e a medição somam sozinhos 1,7 vez o alvo, então **melhorar só a água auxiliar não chega ao SIL 4**. A arquitetura também teria de tolerar duas falhas.
+
+**O que aconteceu depois:** a ordem se confirmou, e foi preciso mexer nos três itens. Veja [De volta ao alvo original](falta_de_agua_sil4.md).
 
 ## Reproduzir
 
