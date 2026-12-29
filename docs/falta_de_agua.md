@@ -100,7 +100,7 @@ O pior caso entre todas as cargas e todos os tamanhos de falta da tabela, um fat
 
 ## 6. SIL e LOPA
 
-**A PFDavg do HI-HI não muda.** Este disparo é de outra função, a de falta de água, que **ainda não tem LOPA nem PFDavg**. O que já se sabe é que cada canal precisa de três transmissores (nível, água e vapor), então ele falha mais que o disparo só por nível, como na [carga parcial](carga_parcial.md#4-o-que-muda-na-pfdavg).
+**A PFDavg do HI-HI não muda.** Este disparo é de outra função, a de falta de água. A [LOPA e a PFDavg dela](lopa_falta_de_agua.md), passo a passo, mostram que o risco pede 6,8·10⁻⁵ e a função atual tem 1,3·10⁻². Ela **não atende**, e o caminho é dividir o trabalho entre camadas independentes.
 
 ## Efeito no resto do projeto
 

@@ -93,7 +93,7 @@ Isso foi corrigido em seguida, com um segundo disparo: veja [a falta de água](f
 ## 7. SIL, LOPA e especificação
 
 - **A PFDavg do HI-HI não muda.** Ele continua fechando só a água principal, com os mesmos componentes.
-- **A LOPA não cobria este caminho.** Ela trata do excesso de água principal. A AFW pede dois cenários próprios, encher e secar, que **não foram calculados**.
+- **A LOPA não cobria este caminho.** Ela trata do excesso de água principal. A AFW pede dois cenários próprios. O de a água auxiliar não entrar está na [LOPA da falta de água](lopa_falta_de_agua.md). O de encher demais e o de ela fechar depois de entrar **não foram calculados**.
 - **Um não se resolve à custa do outro.** Uma segunda válvula em série fecha com mais certeza, mas também é mais uma que pode não abrir.
 
 ## Reproduzir
