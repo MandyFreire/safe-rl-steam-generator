@@ -22,3 +22,5 @@ jobs:
         run: python scripts/robustez_modelo.py
       - name: PFDavg e sensibilidade ao proof test
         run: python scripts/sensibilidade_sil.py
+      - name: LOPA da funcao HI-HI
+        run: python scripts/lopa_hi_hi.py

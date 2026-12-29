@@ -40,7 +40,8 @@ A pergunta não é *"IA pode ser SIL 3?"*. É:
 
 ## A tese
 
-Três camadas, com independência entre elas:
+Três camadas, projetadas para serem independentes. A medição de nível ainda é
+comum a todas, e a [LOPA](docs/lopa_hi_hi.md) mostra o que isso custa:
 
 ```
                        demanda de carga
@@ -138,6 +139,17 @@ cobertura de 80 %, a função sai da faixa em qualquer intervalo. É um exercíc
 cálculo, não uma demonstração de SIL: [relatório](docs/verificacao_sil.md) e
 [premissas e fontes](docs/sif_hi_hi.md).
 
+## Qual SIL o risco pede (LOPA)
+
+A análise de camadas de proteção pede **SIL 2, com PFDavg de até 1,4·10⁻³**. A
+função atual está na faixa, mas não chega a esse valor. O achado principal é
+outro: o controle e a proteção usam os mesmos transmissores. Se dois derivarem
+juntos, o nível passa de 100 % sem alarme e sem trip, e nenhum SIL corrige isso.
+
+![Dois transmissores em deriva](figs/fig8_causa_comum.png)
+
+O raciocínio, passo a passo, está na [LOPA](docs/lopa_hi_hi.md).
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -171,6 +183,7 @@ python scripts/run_scenarios.py     # métricas + figuras em figs/
 python scripts/robustez_modelo.py   # de onde vem o ganho e onde a garantia falha
 python scripts/verificar_sil.py     # PFDavg da função HI-HI
 python scripts/sensibilidade_sil.py # sensibilidade ao proof test
+python scripts/lopa_hi_hi.py        # SIL que o risco pede
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -181,6 +194,7 @@ aegis/plant.py        modelo do gerador de vapor (shrink & swell)
 aegis/sensors.py      3 transmissores redundantes + modos de falha
 aegis/protection.py   RPS/ESFAS: bistáveis, 2oo3, latch, tempo de resposta
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
+aegis/lopa.py         LOPA da função HI-HI
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
 aegis/env.py          ambiente Gymnasium com o governor no laço (shielded RL)
