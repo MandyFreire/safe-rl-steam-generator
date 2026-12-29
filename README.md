@@ -150,6 +150,19 @@ juntos, o nível passa de 100 % sem alarme e sem trip, e nenhum SIL corrige isso
 
 O raciocínio, passo a passo, está na [LOPA](docs/lopa_hi_hi.md).
 
+## O que construir e como testar (SRS e proof test)
+
+Testar a cada 3 meses parece resolver, mas só se o teste revelar mais de 96 % das
+falhas, inclusive nas válvulas, que não podem ser testadas com a usina operando. A
+proposta duplica a lógica, desarma também as bombas e separa a medição do controle:
+a PFDavg vai a **7,0·10⁻⁴**, metade do máximo exigido. Nada disso está implementado.
+
+![O que falta para o teste trimestral bastar](figs/fig9_plano_de_teste.png)
+
+Está em aberto a carga parcial: no modelo, o HI-HI só segura excessos de água de
+até 20 % da vazão nominal. Detalhes na [especificação da função](docs/srs_hi_hi.md) e
+no [procedimento de proof test](docs/proof_test_hi_hi.md).
+
 ## O que este projeto não reivindica
 
 - **Não há IA treinada ainda.** O "agente" é um proxy determinístico do modo de
@@ -184,6 +197,7 @@ python scripts/robustez_modelo.py   # de onde vem o ganho e onde a garantia falh
 python scripts/verificar_sil.py     # PFDavg da função HI-HI
 python scripts/sensibilidade_sil.py # sensibilidade ao proof test
 python scripts/lopa_hi_hi.py        # SIL que o risco pede
+python scripts/srs_hi_hi.py         # plano de proof test e tempo de resposta
 pytest -q                           # validação da proteção e da PFDavg
 ```
 
@@ -195,6 +209,7 @@ aegis/sensors.py      3 transmissores redundantes + modos de falha
 aegis/protection.py   RPS/ESFAS: bistáveis, 2oo3, latch, tempo de resposta
 aegis/sil.py          PFDavg da função HI-HI (1oo1, 1oo2, 2oo3)
 aegis/lopa.py         LOPA da função HI-HI
+aegis/proof_test.py   PFDavg com teste parcial, completo e segundo caminho
 aegis/controllers.py  PID a três elementos (linha de base) + agente proxy
 aegis/governor.py     envelope, previsão e reversão (arquitetura Simplex)
 aegis/env.py          ambiente Gymnasium com o governor no laço (shielded RL)
