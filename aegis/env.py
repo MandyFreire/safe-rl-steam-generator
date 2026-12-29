@@ -15,7 +15,7 @@ Uso com stable-baselines3:
 import numpy as np
 
 from .plant import SteamGenerator, PlantParams
-from .sensors import SensorRack
+from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
 from .controllers import ThreeElement
 from .governor import SafetyGovernor, Envelope
@@ -60,6 +60,7 @@ class SGLevelEnv(BASE):
         self.p = PlantParams()
         self.plant = SteamGenerator(self.p, self.dt)
         self.rack = SensorRack(seed=int(self.rng.integers(1e6)))
+        self.flows = FlowRack(seed=int(self.rng.integers(1e6)))
         self.rps = ProtectionSystem(TripSetpoints(), self.dt)
         self.base = ThreeElement(self.dt, 0.035, 0.0015, 0.20, sp=self.sp)
         self.gov = (SafetyGovernor(self.base, self.p, Envelope(), self.sp,
@@ -91,7 +92,8 @@ class SGLevelEnv(BASE):
         u_agent = float(np.clip(self.u + 0.05 * a, 0.0, 1.2))
 
         readings = self.rack.read(self.plant.NR, self.t)
-        s = self.rps.scan(readings, self.t)
+        s = self.rps.scan(readings, self.t,
+                          *self.flows.read(self.plant.q_fw, self.plant.q_st, self.t))
         load = 0.05 if (s.reactor_trip or s.turbine_trip) else self.load(self.t)
 
         vetoed = False

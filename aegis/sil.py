@@ -184,6 +184,8 @@ def faixa_sil(pfd: float) -> int:
 # NOG 070 rev. 6 (2023): lam_du da tabela A.2.1, beta da tabela A.2.9.
 # Dados de oleo e gas, nao de usina nuclear.
 TRANSMISSOR = Componente("transmissor de nivel", 1.9e-6, 0.10)
+# A NOG 070 nao traz beta para vazao; usamos o do transmissor de nivel.
+TRANSMISSOR_VAZAO = Componente("transmissor de vazao", 1.4e-6, 0.10)
 ENTRADA = Componente("entrada analogica", 0.10e-6, 0.05)
 CPU = Componente("CPU", 0.30e-6, 0.05)
 SAIDA = Componente("saida digital", 0.16e-6, 0.05)
@@ -213,4 +215,20 @@ def sif_hi_hi(sensores: str = "2oo3", logica: str = "1oo1",
         Subsistema("logica", logica, (ENTRADA, CPU, SAIDA)),
         Subsistema("valvulas", valvulas, (SOLENOIDE, valvula)),
         *extras,
+    ))
+
+
+def sif_inventario(logica: str = "1oo1", valvulas: str = "1oo2",
+                   transmissor: Componente = TRANSMISSOR,
+                   vazao: Componente = TRANSMISSOR_VAZAO,
+                   valvula: Componente = VALVULA) -> SIF:
+    """
+    Disparo por inventario: cada canal precisa de nivel, vazao de agua e vazao
+    de vapor, e a logica le tres entradas em vez de uma. As valvulas sao as
+    mesmas do HI-HI de nivel.
+    """
+    return SIF("HI-HI de inventario -> isolamento da agua de alimentacao", (
+        Subsistema("sensores", "2oo3", (transmissor, vazao, vazao)),
+        Subsistema("logica", logica, (ENTRADA,) * 3 + (CPU, SAIDA)),
+        Subsistema("valvulas", valvulas, (SOLENOIDE, valvula)),
     ))
