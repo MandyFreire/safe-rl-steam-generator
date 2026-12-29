@@ -24,3 +24,5 @@ jobs:
         run: python scripts/sensibilidade_sil.py
       - name: LOPA da funcao HI-HI
         run: python scripts/lopa_hi_hi.py
+      - name: SRS e plano de proof test
+        run: python scripts/srs_hi_hi.py
