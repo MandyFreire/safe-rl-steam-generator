@@ -4,6 +4,7 @@ import numpy as np
 from .plant import SteamGenerator, PlantParams
 from .sensors import SensorRack, FlowRack
 from .protection import ProtectionSystem, TripSetpoints
+from .protecao_dupla import ProtecaoDupla
 
 
 VAZAO_AFW = 0.09        # capacidade da agua auxiliar [fracao da vazao nominal]
@@ -30,14 +31,28 @@ def default_disturbance(rng):
 def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         voting="2oo3", governor=None, seed=7, sp=50.0, params=None,
         disturbance=None, meas_noise=0.25, aggregate="median",
-        disparo_inventario=True, faults_vazao=None):
+        disparo_inventario=True, faults_vazao=None, dupla=False,
+        faults_a=None, faults_b=None):
+    """
+    dupla: protecao com dois disparos e dois trens de AFW, cada sistema com os
+    seus transmissores. Ai `faults` vale so para os transmissores do controle;
+    faults_a e faults_b, para os da protecao. False repete a arquitetura
+    original, em que controle e protecao leem os mesmos tres.
+    """
+    if dupla and (not disparo_inventario or voting != "2oo3"):
+        raise ValueError("a protecao dupla usa inventario e 2oo3")
     p = params or PlantParams()
     plant = SteamGenerator(p, dt)
     rack = SensorRack(seed=seed, noise=meas_noise, faults=faults)
     flows = FlowRack(seed=seed + 200, faults=faults_vazao) if disparo_inventario else None
     rng = np.random.default_rng(seed + 100)
     dist = disturbance if disturbance is not None else default_disturbance(rng)
-    rps = ProtectionSystem(TripSetpoints(), dt, voting=voting)
+    rps = (ProtecaoDupla(TripSetpoints(), dt) if dupla
+           else ProtectionSystem(TripSetpoints(), dt, voting=voting))
+    if dupla:
+        nivel_a = SensorRack(seed=seed + 300, noise=meas_noise, faults=faults_a)
+        nivel_b = SensorRack(seed=seed + 400, noise=meas_noise, faults=faults_b)
+        flows_b = FlowRack(seed=seed + 500)
     controller.reset()
     if governor:
         governor.reset()
@@ -66,7 +81,12 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         prev_meas = meas
 
         vazoes = flows.read(plant.q_fw, plant.q_st, t) if flows else ()
-        s = rps.scan(readings, t, *vazoes)
+        if dupla:
+            s = rps.scan((nivel_a.read(plant.NR, t), *vazoes),
+                         (nivel_b.read(plant.NR, t),
+                          *flows_b.read(plant.q_fw, plant.q_st, t)), t)
+        else:
+            s = rps.scan(readings, t, *vazoes)
         load_demand = 0.05 if s.reactor_trip or s.turbine_trip else load(t)
         afw = vazao_afw(s)
 
@@ -93,7 +113,7 @@ def run(controller, duration=900.0, dt=0.1, load=lambda t: 1.0, faults=None,
         rec["alarm"][i], rec["on_agent"][i] = (s.lo_alarm or s.hi_alarm), on_agent
 
     rec["trip_log"] = rps.log
-    rec["afw_log"] = rps.afw_log
+    rec["afw_log"] = rps.a.afw_log + rps.b.afw_log if dupla else rps.afw_log
     if governor:
         rec["interventions"] = governor.interventions
         rec["agent_share"] = 100.0 * governor.time_on_agent / duration
