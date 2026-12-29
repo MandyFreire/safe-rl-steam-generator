@@ -1,5 +1,7 @@
 # AEGIS-SG: IA no controle, engenharia na segurança
 
+**Primeira vez por aqui?** Comece pelo [COMECE_AQUI.md](COMECE_AQUI.md). Em 10 minutos, só com Python, você vê um controlador perigoso ser contido antes do desligamento.
+
 **Um controlador não verificado controla o nível de um gerador de vapor. Uma
 camada determinística vigia cada comando e devolve o controle a um controlador
 comprovado antes que a planta chegue perto do desligamento.**
